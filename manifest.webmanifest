@@ -1,6 +1,6 @@
 {
-  "name": "Reisen",
-  "short_name": "Reisen",
+  "name": "Unterwegs",
+  "short_name": "Unterwegs",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
