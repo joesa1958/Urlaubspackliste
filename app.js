@@ -1054,8 +1054,8 @@ function vStation(id, sid) {
   if (ed) parts.push(`<div class="fillwrap">${fillBtn}</div>`);
   if (ed) parts.push(tcard('camera', 'Titelbild', `<label class="tlink filebtn"><input type="file" accept="image/*" data-photo="${id}" data-st="${sid}">${I.camera || ''}${T.photo ? 'Anderes Foto wählen' : 'Foto wählen'}</label>${T.photo ? `<button class="textbtn" data-act="photoDel" data-st="${sid}">Foto entfernen</button>` : ''}`));
   if (ed && multi) parts.push(tcard('mappin', 'Station', inp('name', 'Name der Station', 'text', 'z. B. Hamburg') + `<button class="kindbtn ${main && main.id === sid ? 'task' : ''}" data-act="mainStation" data-st="${sid}">★ Hauptstation${main && main.id === sid ? '' : ' machen'}</button>`));
-  if (ed && ev) parts.push(tcard('cal', 'Termin', `<label class="tfield"><span>Datum</span><input type="date" data-st="${sid}" data-trip="from" value="${esc(T.from || '')}"></label><div class="trow2">${inp('start', 'Beginn', 'time')}${inp('entry', 'Einlass', 'time')}</div>` + inp('seats', 'Plätze', 'text', 'z. B. Block A, Reihe 12, Platz 7–8') + inp('booking', 'Bestellnummer') + inp('price', 'Preis', 'text', 'EUR 89,-')));
-  if (!ed && ev) parts.push(fold(!T.from && !T.start && !T.entry && !T.seats && !T.booking && !T.price, 'termin', 'cal', 'Termin', tcard('cal', 'Termin', [['Beginn', T.start && T.start + ' Uhr'], ['Einlass', T.entry && T.entry + ' Uhr'], ['Plätze', T.seats], ['Bestellnummer', T.booking], ['Preis', T.price]].filter(x => x[1]).map(([k, v]) => `<div class="tline">${k} <b>${esc(v)}</b></div>`).join('') + (T.from ? `<span class="calrow"><button class="callink" data-act="evCal">${I.cal || ''}In den Kalender</button></span>` : ''))));
+  if (ed && ev) parts.push(tcard('cal', 'Termin', `<label class="tfield"><span>Datum</span><input type="date" data-st="${sid}" data-trip="from" value="${esc(T.from || '')}"></label><div class="trow2">${inp('start', 'Beginn', 'time')}${inp('entry', 'Einlass', 'time')}</div>` + `<label class="tfield"><span>Plätze</span><textarea rows="2" class="tarea" data-st="${sid}" data-trip="seats" placeholder="z. B. Block A, Reihe 12, Platz 7\nBlock A, Reihe 12, Platz 8">${esc(T.seats || '')}</textarea></label>` + inp('booking', 'Bestellnummer') + inp('price', 'Preis', 'text', 'EUR 89,-')));
+  if (!ed && ev) parts.push(fold(!T.from && !T.start && !T.entry && !T.seats && !T.booking && !T.price, 'termin', 'cal', 'Termin', tcard('cal', 'Termin', [['Beginn', T.start && T.start + ' Uhr'], ['Einlass', T.entry && T.entry + ' Uhr'], ['Plätze', T.seats], ['Bestellnummer', T.booking], ['Preis', T.price]].filter(x => x[1]).map(([k, v]) => `<div class="tline">${k} ${String(v).includes('\n') ? `<b class="tmulti">${esc(v).replace(/\n/g, '<br>')}</b>` : `<b>${esc(v)}</b>`}</div>`).join('') + (T.from ? `<span class="calrow"><button class="callink" data-act="evCal">${I.cal || ''}In den Kalender</button></span>` : ''))));
   if (ed && !ev) parts.push(tcard('cal', 'Zeitraum', `<div class="trow2"><label class="tfield"><span>${multi ? 'Anreise' : 'Abreise'}</span><input type="date" data-st="${sid}" data-trip="from" value="${esc(T.from || '')}"></label><label class="tfield"><span>${multi ? 'Abreise' : 'Rückkehr'}</span><input type="date" data-st="${sid}" data-trip="to" value="${esc(T.to || '')}"></label></div>`));
   // Zieladresse: wohin es geht – Privatadresse (z. B. Familie) oder Unterkunft
   parts.push(fold(!T.place && !T.host, 'ort', 'mappin', 'Ort', tcard('mappin', 'Ort', ed ? inp('host', ev ? 'Veranstaltungsort' : 'Bei wem / Unterkunft', 'text', ev ? 'z. B. Philharmonie' : 'z. B. bei Familie Muster, Hotel …') + `<label class="tfield"><span>Adresse</span><textarea rows="2" class="tarea" data-st="${sid}" data-trip="place" placeholder="Straße Hausnummer, PLZ Ort" enterkeyhint="done">${esc(T.place || '')}</textarea></label>`
@@ -1302,7 +1302,7 @@ function evIcs(id) {
   const now = new Date(), stamp = `${now.getUTCFullYear()}${p2(now.getUTCMonth() + 1)}${p2(now.getUTCDate())}T${p2(now.getUTCHours())}${p2(now.getUTCMinutes())}00Z`;
   const when = tm ? [`DTSTART:${f(new Date(y, mo - 1, d, +tm[1], +tm[2]))}`, `DTEND:${f(new Date(y, mo - 1, d, +tm[1] + 3, +tm[2]))}`]
     : [`DTSTART;VALUE=DATE:${T.from.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${f(new Date(y, mo - 1, d + 1)).slice(0, 8)}`];
-  const info = [T.entry && `Einlass ${T.entry} Uhr`, T.seats && `Plätze: ${T.seats}`, T.booking && `Bestellnummer: ${T.booking}`].filter(Boolean).join('\n');
+  const info = [T.entry && `Einlass ${T.entry} Uhr`, T.seats && `Plätze: ${T.seats.replace(/\n+/g, '; ')}`, T.booking && `Bestellnummer: ${T.booking}`].filter(Boolean).join('\n');
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//joesa1958//Reisen//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
     `UID:${id}-${T.from}@joesa1958.github.io`, `DTSTAMP:${stamp}`, ...when, `SUMMARY:${e(name)}`,
     ...(T.place || T.host ? [`LOCATION:${e([T.host, T.place].filter(Boolean).join(', '))}`] : []), ...(info ? [`DESCRIPTION:${e(info)}`] : []),
@@ -2054,7 +2054,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 86;
+const APP_VERSION = 87;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
