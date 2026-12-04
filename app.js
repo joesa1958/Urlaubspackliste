@@ -1031,7 +1031,7 @@ function tripCommon(id, m, notes = true) {
 }
 function heroHtml(photo, color, back, backLabel, title, sub, right) {
   return `<header class="hero trip ${photo ? '' : 'nophoto'}" style="--herobg:${FARBEN[color][1]}">${photo ? `<img src="${photo}" alt="">` : ''}<div class="inner">
-      <div class="bar"><a class="back" href="${back}">${I.back}${backLabel}</a><div class="icons">${refreshBtn()}${right}</div></div>
+      <div class="bar"><a class="iconbtn heroback" href="${back}" aria-label="Zurück">${I.back}</a><div class="icons">${refreshBtn()}${right}</div></div>
       <div><h1>${esc(title)}</h1>${sub ? `<div class="herosub">${sub}</div>` : ''}</div></div></header>`;
 }
 function vTrip(id) {
@@ -2091,7 +2091,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 90;
+const APP_VERSION = 91;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

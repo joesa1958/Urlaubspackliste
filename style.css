@@ -436,3 +436,4 @@ textarea.tnotesview:focus { background: var(--bg); border-radius: 8px; box-shado
 .tfold span { flex: 1; }
 .tfold b { color: var(--accent); font-size: 20px; font-weight: 500; line-height: 1; }
 .tline b.tmulti { display: block; margin-top: 2px; line-height: 1.4; }
+.heroback svg { margin-left: -2px; } /* Zurück auf Titelseiten: nur Pfeil, runder Knopf wie rechts */
