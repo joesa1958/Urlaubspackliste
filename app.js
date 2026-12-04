@@ -846,8 +846,8 @@ function legStation(id, x) {
   return r;
 }
 const stLegs = (id, sid) => legsOf(id).filter(x => legStation(id, x) === sid);
-const legsCard = (id, sid) => { const S = stationsOf(id), last = S[S.length - 1].id === sid;
-  return tcard('train', S.length > 1 && !last ? 'Anreise' : 'Anreise &amp; Rückreise', travelSwitch(id, sid) + legsHtml(id, sid)); };
+const legsCard = (id, sid, docs = '') => { const S = stationsOf(id), last = S[S.length - 1].id === sid;
+  return tcard('train', S.length > 1 && !last ? 'Anreise' : 'Anreise &amp; Rückreise', travelSwitch(id, sid) + legsHtml(id, sid) + docs); };
 /* Schalter je Station: Anreise mit dem Auto oder mit Bahn & Bus (Station.travel, sonst Reise.travel; ohne Angabe 'oev', wenn Fahrten da sind) */
 const travelOf = (id, sid) => (stationsOf(id).find(y => y.id === sid) || {}).travel || ((view.lists[id] || {}).trip || {}).travel || (stLegs(id, sid).length ? 'oev' : '');
 function travelSwitch(id, sid) {
@@ -993,6 +993,9 @@ function vStation(id, sid) {
   const apple = T.place ? `https://maps.apple.com/?address=${encodeURIComponent(T.place)}&q=${encodeURIComponent(T.place)}${T.lat ? `&ll=${T.lat},${T.lon}` : ''}` : '';
   const map = T.lat ? `<a class="tmap" href="${apple}" target="_blank" rel="noopener" aria-label="Ort in Apple Karten öffnen"><iframe src="https://www.openstreetmap.org/export/embed.html?bbox=${T.lon - 0.04},${T.lat - 0.018},${T.lon + 0.04},${T.lat + 0.018}&layer=mapnik&marker=${T.lat},${T.lon}" loading="lazy" tabindex="-1" title="Karte"></iframe></a>` : '';
   const link = u => esc(/^https?:/i.test(u) ? u : 'https://' + u);
+  const fileRows = (fld, addLabel) => (T[fld] || []).map((d, k) => `<div class="tdoc"><button class="tdocopen" data-act="docOpen" data-f="${fld}" data-st="${sid}" data-k="${k}">${I.file || ''}<span>${esc(d.name)}</span></button>${ed && fld === 'docs' && /\.pdf$/i.test(d.name) ? `<button class="textbtn" data-act="docFill" data-st="${sid}" data-k="${k}">Daten übernehmen</button>` : ''}${ed ? (docDel === fld + ':' + k ? `<button class="smallbtn" data-act="docDelYes" data-f="${fld}" data-st="${sid}" data-k="${k}">Wirklich löschen</button>` : `<button class="textbtn" data-act="docDel" data-f="${fld}" data-k="${k}">Löschen</button>`) : ''}</div>`).join('')
+    + `<label class="tlink filebtn"><input type="file" multiple data-docs="${id}" data-f="${fld}" data-st="${sid}">${I.plus || '+'} ${addLabel}</label>`;
+  const fileCard = (fld, icon, title, addLabel) => tcard(icon, title, fileRows(fld, addLabel));
   const parts = [];
   const fillBtn = `<button class="fillbtn" data-act="notesFill" data-st="${sid}">${I.note || ''} Aus Notizen übernehmen</button><p class="hint" style="margin:-4px 0 12px">${(L.trip || {}).notes ? `Füllt leere Felder aus den Notizen${multi ? ' der Reise' : ''}. Abweichungen werden nachgefragt.` : `Erst Text (z. B. aus der Buchungsmail) in die Notizen${multi ? ' der Reise' : ''} einfügen.`}</p>`;
   if (ed) parts.push(`<div class="fillwrap">${fillBtn}</div>`);
@@ -1003,7 +1006,7 @@ function vStation(id, sid) {
   parts.push(tcard('mappin', 'Ort', ed ? inp('host', 'Bei wem / Unterkunft', 'text', 'z. B. bei Familie Muster, Hotel …') + `<label class="tfield"><span>Adresse</span><textarea rows="2" class="tarea" data-st="${sid}" data-trip="place" placeholder="Straße Hausnummer, PLZ Ort" enterkeyhint="done">${esc(T.place || '')}</textarea></label>`
     : T.place ? `${map}${!T.lat ? `<button class="textbtn" data-act="geoRetry" data-st="${sid}" style="padding-left:0">Karte suchen</button>` : ''}${T.host ? `<div class="thost">${esc(T.host)}</div>` : ''}<div class="tplace">${esc(T.place)}</div><a class="tlink" href="${apple}" target="_blank" rel="noopener">${I.mappin || ''}In Apple Karten</a>`
     : `${T.host ? `<div class="thost">${esc(T.host)}</div>` : ''}<button class="tlink tadd" data-act="tripEdit" data-st="${sid}">${I.plus || '+'} Adresse eintragen</button>`));
-  parts.push(legsCard(id, sid));
+  parts.push(legsCard(id, sid, `<div class="legdocs">${fileRows('travelDocs', 'Ticket hinzufügen (z. B. Fähre, Parken)')}</div>`));
   if (ed || T.url || T.accom || T.guest || T.booking || T.room || T.price || T.phone || T.email || T.contact) parts.push(tcard('ticket', 'Buchung', ed
     ? inp('room', 'Zimmer / Kategorie', 'text', 'z. B. Doppelzimmer mit Balkon') + inp('contact', 'Kontaktperson', 'text', 'Name') + inp('accom', 'Unterkunft (Webseite)', 'url', 'https://…') + inp('url', 'Buchungsseite (Webseite)', 'url', 'https://…') + inp('guest', 'Gäste-App (Link)', 'url', 'https://…') + inp('booking', 'Buchungsnummer') + inp('price', 'Gesamtpreis', 'text', 'EUR 1.234,-') + inp('phone', 'Telefon', 'tel') + inp('email', 'E-Mail', 'email')
     : `${T.accom ? `<a class="tlink" href="${link(T.accom)}" target="_blank" rel="noopener">${I.link || ''}Unterkunft ansehen</a>` : ''}
@@ -1015,8 +1018,6 @@ function vStation(id, sid) {
        ${T.contact ? `<div class="tline">Kontaktperson <b>${esc(T.contact)}</b></div>` : ''}
        ${T.phone ? `<a class="tlink" href="tel:${esc(T.phone.replace(/[^\d+]/g, ''))}">${I.phone || ''}${esc(T.phone)} anrufen</a>` : ''}
        ${T.email ? `<a class="tlink" href="mailto:${esc(T.email)}">${I.mail || ''}${esc(T.email)}</a>` : ''}`));
-  const fileCard = (fld, icon, title, addLabel) => tcard(icon, title, (T[fld] || []).map((d, k) => `<div class="tdoc"><button class="tdocopen" data-act="docOpen" data-f="${fld}" data-st="${sid}" data-k="${k}">${I.file || ''}<span>${esc(d.name)}</span></button>${ed && fld === 'docs' && /\.pdf$/i.test(d.name) ? `<button class="textbtn" data-act="docFill" data-st="${sid}" data-k="${k}">Daten übernehmen</button>` : ''}${ed ? (docDel === fld + ':' + k ? `<button class="smallbtn" data-act="docDelYes" data-f="${fld}" data-st="${sid}" data-k="${k}">Wirklich löschen</button>` : `<button class="textbtn" data-act="docDel" data-f="${fld}" data-k="${k}">Löschen</button>`) : ''}</div>`).join('')
-    + `<label class="tlink filebtn"><input type="file" multiple data-docs="${id}" data-f="${fld}" data-st="${sid}">${I.plus || '+'} ${addLabel}</label>`);
   parts.push(fileCard('docs', 'file', 'Reiseunterlagen', 'Unterlage hinzufügen'));
   parts.push(fileCard('tickets', 'admit', 'Ausflüge &amp; Eintritt', 'Ausflug oder Eintritt hinzufügen'));
   parts.push(tcard('user', 'Kontakte', contactsHtml(id, sid, T)));
@@ -1952,7 +1953,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 70;
+const APP_VERSION = 71;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
