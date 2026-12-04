@@ -32,6 +32,7 @@ const I = {
   camera: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   file: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h7.5l4 4v13h-11.5zM13.5 3.5V8h4.5M9.5 12.5h5M9.5 16h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   mappin: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  admit: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8V6.5h17V8a2 2 0 0 0 0 4v0a2 2 0 0 0 0 4v1.5h-17V16a2 2 0 0 0 0-4 2 2 0 0 0 0-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 8.6l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="currentColor"/></svg>',
   ticket: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8V6.5h17V8a2 2 0 0 0 0 4v0a2 2 0 0 0 0 4v1.5h-17V16a2 2 0 0 0 0-4 2 2 0 0 0 0-4zM14.5 6.5v11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   note: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3.5 3.5v13.5H6zM9 10h6.5M9 13.5h6.5M9 17h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   route: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 17h7.5a3 3 0 0 0 0-6h-7a3 3 0 0 1 0-6H16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -682,15 +683,15 @@ async function setTripPhoto(id, sid, file) {
     toast('Titelbild gespeichert');
   } catch (e) { toast(e.message || 'Foto konnte nicht gespeichert werden'); }
 }
-async function addTripDocs(id, sid, files) {
+async function addTripDocs(id, sid, files, fld = 'docs') {
   for (const f of files) {
     toast(`„${f.name}“ wird hochgeladen …`);
     try {
       const m = await dbxPutFile(`/reisen/${id}/${f.name.replace(/[\\/:*?"<>|]+/g, '_')}`, f);
-      const docs = [...((stationsOf(id).find(x => x.id === sid) || {}).docs || []), { name: m.name, path: m.path_display || m.path_lower, size: m.size, added: new Date().toISOString().slice(0, 10) }];
-      commit({ t: 'setStation', l: id, s: sid, patch: { docs } });
+      const docs = [...((stationsOf(id).find(x => x.id === sid) || {})[fld] || []), { name: m.name, path: m.path_display || m.path_lower, size: m.size, added: new Date().toISOString().slice(0, 10) }];
+      commit({ t: 'setStation', l: id, s: sid, patch: { [fld]: docs } });
       toast(`„${m.name}“ gespeichert`);
-      if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') await fillFromPdf(id, sid, f);
+      if (fld === 'docs' && /\.pdf$/i.test(f.name) || f.type === 'application/pdf') await fillFromPdf(id, sid, f);
     } catch (e) { toast(e.message || 'Hochladen fehlgeschlagen'); }
   }
 }
@@ -784,7 +785,7 @@ function parseNotes(txt, tripName) {
   return out;
 }
 let tripEdit = null; const geoTried = new Set();
-const ST_FIELDS = ['name', 'room', 'contact', 'contacts', 'place', 'lat', 'lon', 'url', 'accom', 'guest', 'booking', 'price', 'phone', 'email', 'photo', 'docs', 'to'];
+const ST_FIELDS = ['name', 'room', 'contact', 'contacts', 'place', 'lat', 'lon', 'url', 'accom', 'guest', 'booking', 'price', 'phone', 'email', 'photo', 'docs', 'tickets', 'to'];
 /* Stationen einer Reise (ältere Reisen ohne Stationsliste gelten als eine Station „s0“) */
 function stationsOf(id) {
   const L = view.lists[id] || {}, T = L.trip || {};
@@ -858,9 +859,10 @@ function vStation(id, sid) {
        ${T.contact ? `<div class="tline">Kontaktperson <b>${esc(T.contact)}</b></div>` : ''}
        ${T.phone ? `<a class="tlink" href="tel:${esc(T.phone.replace(/[^\d+]/g, ''))}">${I.phone || ''}${esc(T.phone)} anrufen</a>` : ''}
        ${T.email ? `<a class="tlink" href="mailto:${esc(T.email)}">${I.mail || ''}${esc(T.email)}</a>` : ''}`));
-  const docs = T.docs || [];
-  parts.push(tcard('file', 'Dokumente', docs.map((d, k) => `<div class="tdoc"><button class="tdocopen" data-act="docOpen" data-st="${sid}" data-k="${k}">${I.file || ''}<span>${esc(d.name)}</span></button>${ed && /\.pdf$/i.test(d.name) ? `<button class="textbtn" data-act="docFill" data-st="${sid}" data-k="${k}">Daten übernehmen</button>` : ''}${ed ? (docDel === k ? `<button class="smallbtn" data-act="docDelYes" data-st="${sid}" data-k="${k}">Wirklich löschen</button>` : `<button class="textbtn" data-act="docDel" data-k="${k}">Löschen</button>`) : ''}</div>`).join('')
-    + `<label class="tlink filebtn"><input type="file" multiple accept="application/pdf,image/*,.pdf,.doc,.docx,.txt" data-docs="${id}" data-st="${sid}">${I.plus || '+'} Dokument hinzufügen</label>`));
+  const fileCard = (fld, icon, title, addLabel) => tcard(icon, title, (T[fld] || []).map((d, k) => `<div class="tdoc"><button class="tdocopen" data-act="docOpen" data-f="${fld}" data-st="${sid}" data-k="${k}">${I.file || ''}<span>${esc(d.name)}</span></button>${ed && fld === 'docs' && /\.pdf$/i.test(d.name) ? `<button class="textbtn" data-act="docFill" data-st="${sid}" data-k="${k}">Daten übernehmen</button>` : ''}${ed ? (docDel === fld + ':' + k ? `<button class="smallbtn" data-act="docDelYes" data-f="${fld}" data-st="${sid}" data-k="${k}">Wirklich löschen</button>` : `<button class="textbtn" data-act="docDel" data-f="${fld}" data-k="${k}">Löschen</button>`) : ''}</div>`).join('')
+    + `<label class="tlink filebtn"><input type="file" multiple accept="application/pdf,image/*,.pdf,.doc,.docx,.txt,.pkpass" data-docs="${id}" data-f="${fld}" data-st="${sid}">${I.plus || '+'} ${addLabel}</label>`);
+  parts.push(fileCard('docs', 'file', 'Reiseunterlagen', 'Unterlage hinzufügen'));
+  parts.push(fileCard('tickets', 'admit', 'Eintrittskarten', 'Eintrittskarte hinzufügen'));
   parts.push(tcard('user', 'Kontakte', contactsHtml(id, sid, T)));
   if (!multi) parts.push(...tripCommon(id, m));
   if (ed && multi) parts.push(stDelBtn(sid));
@@ -1505,7 +1507,7 @@ document.addEventListener('click', e => {
     case 'delStation': stDel = el.dataset.st; render(); break;
     case 'delStationYes': {
       const x = stationsOf(id).find(y => y.id === el.dataset.st); stDel = null; tripEdit = null;
-      if (x) { (x.docs || []).forEach(d => dbxApi('files/delete_v2', { path: d.path }).catch(() => {})); if (x.photo) dbxApi('files/delete_v2', { path: x.photo }).catch(() => {}); commit({ t: 'delStation', l: id, s: x.id }); toast(`„${x.name || 'Station'}“ gelöscht`); }
+      if (x) { [...(x.docs || []), ...(x.tickets || [])].forEach(d => dbxApi('files/delete_v2', { path: d.path }).catch(() => {})); if (x.photo) dbxApi('files/delete_v2', { path: x.photo }).catch(() => {}); commit({ t: 'delStation', l: id, s: x.id }); toast(`„${x.name || 'Station'}“ gelöscht`); }
       location.hash = `#/reise/${id}`; break;
     }
     case 'notesFill': {
@@ -1516,8 +1518,8 @@ document.addEventListener('click', e => {
     }
     case 'geoRetry': { const T = stationsOf(id).find(y => y.id === el.dataset.st) || {}; if (T.place) { toast('Suche den Ort …'); geocode(id, T.id, T.place); } break; }
     case 'photoDel': { const T = stationsOf(id).find(y => y.id === el.dataset.st) || {}; if (T.photo) { dbxApi('files/delete_v2', { path: T.photo }).catch(() => {}); commit({ t: 'setStation', l: id, s: T.id, patch: { photo: '' } }); } break; }
-    case 'docOpen': { const T = stationsOf(id).find(y => y.id === el.dataset.st) || {}, d = (T.docs || [])[+el.dataset.k]; if (d) openTripDoc(id, d.path); break; }
-    case 'docDel': docDel = +el.dataset.k; render(); break;
+    case 'docOpen': { const T = stationsOf(id).find(y => y.id === el.dataset.st) || {}, d = (T[el.dataset.f || 'docs'] || [])[+el.dataset.k]; if (d) openTripDoc(id, d.path); break; }
+    case 'docDel': docDel = (el.dataset.f || 'docs') + ':' + el.dataset.k; render(); break;
     case 'cEdit': cEdit = { id, sid: el.dataset.st, k: +el.dataset.k }; render(); { const f = document.querySelector('.cform input'); if (f) f.focus(); } break;
     case 'cCancel': cEdit = null; render(); break;
     case 'cSave': {
@@ -1541,8 +1543,8 @@ document.addEventListener('click', e => {
       break;
     }
     case 'docDelYes': {
-      const T = stationsOf(id).find(y => y.id === el.dataset.st) || {}, docs = [...(T.docs || [])], d = docs[+el.dataset.k]; docDel = null;
-      if (d) { docs.splice(+el.dataset.k, 1); commit({ t: 'setStation', l: id, s: T.id, patch: { docs: docs.length ? docs : '' } }); dbxApi('files/delete_v2', { path: d.path }).catch(() => {}); toast(`„${d.name}“ gelöscht`); }
+      const fld = el.dataset.f || 'docs', T = stationsOf(id).find(y => y.id === el.dataset.st) || {}, docs = [...(T[fld] || [])], d = docs[+el.dataset.k]; docDel = null;
+      if (d) { docs.splice(+el.dataset.k, 1); commit({ t: 'setStation', l: id, s: T.id, patch: { [fld]: docs.length ? docs : '' } }); dbxApi('files/delete_v2', { path: d.path }).catch(() => {}); toast(`„${d.name}“ gelöscht`); }
       break;
     }
     case 'groupArchive': { const g = view.groups.find(x => x.id === el.dataset.g); if (g) { const on = !isArchive(g); commit({ t: 'groupArchive', g: g.id, val: on }); toast(on ? `„${g.name}“ ist jetzt das Archiv – erscheint auf der Startseite ausgegraut` : `„${g.name}“ ist kein Archiv mehr`); } break; }
@@ -1654,7 +1656,7 @@ document.addEventListener('change', async e => {
     toast(cs.length === 1 ? `„${cs[0].name || 'Kontakt'}“ importiert – „Wofür“ ergänzen und speichern` : `${cs.length} Kontakte importiert`);
     return;
   }
-  if (e.target.matches('input[data-docs]')) { const fs = [...(e.target.files || [])]; if (fs.length) addTripDocs(e.target.dataset.docs, e.target.dataset.st, fs); return; }
+  if (e.target.matches('input[data-docs]')) { const fs = [...(e.target.files || [])]; if (fs.length) addTripDocs(e.target.dataset.docs, e.target.dataset.st, fs, e.target.dataset.f || 'docs'); return; }
   if (e.target.matches('[data-st][data-trip]')) {
     const r = route(); if (!view.lists[r.id]) return;
     const f = e.target.dataset.trip, v = (e.target.value || '').trim().replace(f === 'place' ? /\s*\n+\s*/g : /$^/, ', '), sid = e.target.dataset.st, T = stationsOf(r.id).find(y => y.id === sid) || {};
@@ -1742,7 +1744,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 46;
+const APP_VERSION = 47;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
