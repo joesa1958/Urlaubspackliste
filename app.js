@@ -1038,7 +1038,12 @@ function vStation(id, sid) {
     + `<label class="tlink filebtn"><input type="file" multiple data-docs="${id}" data-f="${fld}" data-st="${sid}">${I.plus || '+'} ${addLabel}</label>`;
   const fileCard = (fld, icon, title, addLabel) => fold(!(T[fld] || []).length, fld, icon, title, tcard(icon, title, fileRows(fld, addLabel)));
   // leere Abschnitte nur andeuten: schmale Zeile, Antippen klappt sie auf
-  const fold = (empty, key, icon, title, html) => empty && !ed && !openCards.has(id + ':' + sid + ':' + key) ? `<button class="tfold" data-act="cardOpen" data-k="${id}:${sid}:${key}">${I[icon] || ''}<span>${title}</span><b>+</b></button>` : html;
+  // leere Abschnitte sammeln sich als kurze Liste am Ende; mit Inhalt stehen sie an ihrem festen Platz
+  const tail = [], tailOpen = [];
+  const fold = (empty, key, icon, title, html) => { if (!empty || ed) return html;
+    if (openCards.has(id + ':' + sid + ':' + key)) tailOpen.push(html);
+    else tail.push(`<button class="tfold" data-act="cardOpen" data-k="${id}:${sid}:${key}">${I[icon] || ''}<span>${title}</span><b>+</b></button>`);
+    return ''; };
   const parts = [];
   const fillBtn = `<button class="fillbtn" data-act="notesFill" data-st="${sid}">${I.note || ''} Aus Notizen übernehmen</button><p class="hint" style="margin:-4px 0 12px">${(L.trip || {}).notes ? `Füllt leere Felder aus den Notizen${multi ? ' der Reise' : ''}. Abweichungen werden nachgefragt.` : `Erst Text (z. B. aus der Buchungsmail) in die Notizen${multi ? ' der Reise' : ''} einfügen.`}</p>`;
   if (ed) parts.push(`<div class="fillwrap">${fillBtn}</div>`);
@@ -1071,6 +1076,7 @@ function vStation(id, sid) {
   parts.push(fold(!(T.links || []).length, 'links', 'link', 'Links', tcard('link', 'Links', linksHtml(sid, T))));
   parts.push(fold(!(T.contacts || []).length, 'contacts', 'user', 'Kontakte', tcard('user', 'Kontakte', contactsHtml(id, sid, T))));
   if (!multi) parts.push(...tripCommon(id, m, false));
+  parts.push(...tailOpen); if (tail.length) parts.push(`<div class="tfolds">${tail.join('')}</div>`);
   if (ed && multi) parts.push(stDelBtn(sid));
   if (!multi) parts.push(`<button class="tlink tadd" data-act="addStation" style="border:0;background:none;padding:4px">${I.plus || '+'} Weitere Station hinzufügen (z. B. Zwischenstopp)</button>`);
   if (T.place && !T.lat && !geoTried.has(id + sid) && connected()) { geoTried.add(id + sid); setTimeout(() => geocode(id, sid, T.place, true), 0); }
@@ -2017,7 +2023,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 83;
+const APP_VERSION = 84;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
