@@ -780,6 +780,7 @@ function sameVal(k, a, b) {
   const n = v => String(v || '').toLowerCase().trim();
   if (k === 'phone' || k === 'price') return n(a).replace(/[^\d]/g, '').replace(/0+$/, '') === n(b).replace(/[^\d]/g, '').replace(/0+$/, '');
   if (k === 'place') { const x = n(a).replace(/[\s,.-]/g, '').replace(/strasse/g, 'straße'), y = n(b).replace(/[\s,.-]/g, '').replace(/strasse/g, 'straße'); return x.includes(y) || y.includes(x); }
+  if (k === 'seats' || k === 'host') return n(a).replace(/[\s,;.]/g, '') === n(b).replace(/[\s,;.]/g, '');
   if (k === 'url' || k === 'accom') return n(a).replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '') === n(b).replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/$/, '');
   return n(a) === n(b);
 }
@@ -789,8 +790,9 @@ async function fillFromPdf(id, sid, file) {
 async function fillFromText(id, sid, text, source) {
   {
     const S = stationsOf(id), multi = S.length > 1, T = S.find(y => y.id === sid) || {};
-    const x = parseNotes(text, T.name || meta(id).name), patch = {}, got = [], diff = [];
-    const names = { place: 'Ort', from: multi ? 'Anreise' : 'Abreise', to: multi ? 'Abreise' : 'Rückkehr', room: 'Zimmer', contact: 'Kontaktperson', booking: 'Buchungsnummer', price: 'Gesamtpreis', phone: 'Telefon', email: 'E-Mail', accom: 'Unterkunft', url: 'Buchungsseite' };
+    const ev = isEvent(id), x = ev ? parseEvent(text) : parseNotes(text, T.name || meta(id).name), patch = {}, got = [], diff = [];
+    const names = ev ? { from: 'Datum', start: 'Beginn', entry: 'Einlass', seats: 'Plätze', host: 'Veranstaltungsort', place: 'Adresse', booking: 'Bestellnummer', price: 'Preis' }
+      : { place: 'Ort', from: multi ? 'Anreise' : 'Abreise', to: multi ? 'Abreise' : 'Rückkehr', room: 'Zimmer', contact: 'Kontaktperson', booking: 'Buchungsnummer', price: 'Gesamtpreis', phone: 'Telefon', email: 'E-Mail', accom: 'Unterkunft', url: 'Buchungsseite' };
     Object.keys(names).forEach(k => { if (!x[k]) return; if (!T[k]) { patch[k] = x[k]; got.push(names[k]); } else if (!sameVal(k, T[k], x[k])) diff.push({ k, label: names[k], old: T[k], neu: x[k] }); });
     if (multi && x.hotel && (!T.name || T.name === 'Neue Station')) { const city = (x.place || '').match(/\d{5}\s+([^,]+)$/); patch.name = city ? city[1].trim() : x.hotel; got.unshift('Name'); }
     if (got.length) { commit({ t: 'setStation', l: id, s: sid, patch }); if (patch.place) geocode(id, sid, patch.place, true); toast(`Aus ${source === 'Notizen' ? 'den Notizen' : 'dem PDF'} übernommen: ` + got.join(', ')); }
@@ -840,6 +842,24 @@ function linksHtml(sid, T) {
     + (linkEdit === sid + ':neu' ? form({}, 'neu') : `<button class="tlink tadd" data-act="linkEdit" data-st="${sid}" data-k="neu">${I.plus || '+'} Link hinzufügen</button>`);
 }
 let docDel = null, docRen = null; // docRen = Pfad der Datei, die gerade umbenannt wird
+/* Termin-Felder aus einer Ticket-Bestätigung (z. B. Eventim) lesen */
+function parseEvent(txt) {
+  const out = {}, t = txt.replace(/\r/g, '').replace(/[ \t\u00a0]+/g, ' ');
+  const val = re => { const m = t.match(re); return m ? m[1].trim() : ''; }; // Wert in derselben oder der nächsten Zeile
+  const dt = t.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s*,?\s*(?:um\s*)?(\d{1,2})[:.](\d{2}))?/);
+  if (dt) { out.from = `${dt[3]}-${dt[2].padStart(2, '0')}-${dt[1].padStart(2, '0')}`; if (dt[4]) out.start = `${dt[4].padStart(2, '0')}:${dt[5]}`; }
+  const hm = re => { const m = t.match(re); return m ? `${m[1].padStart(2, '0')}:${m[2]}` : ''; };
+  const beg = hm(/Beginn\s*:?\s*(?:\n\s*)?(\d{1,2})[:.](\d{2})/i); if (beg) out.start = beg;
+  const ein = hm(/Einlass\s*:?\s*(?:\n\s*)?(?:ab\s*)?(\d{1,2})[:.](\d{2})/i); if (ein) out.entry = ein;
+  const ort = val(/(?:^|\n)\s*(?:Ort|Veranstaltungsort|Spielstätte|Location)\s*:?\s*\n?\s*([^\n]{3,120})/i);
+  if (ort) { const m = ort.match(/^(.*?),\s*(.*\d{5}\s+.+)$/); if (m && !/\d/.test(m[1])) { out.host = m[1].trim(); out.place = m[2].trim(); } else if (/\d{5}/.test(ort)) out.place = ort; else out.host = ort; }
+  if (out.place) out.place = out.place.replace(/(\d{5}\s+)([A-ZÄÖÜ]{2,})(?=$|,)/, (_, a, b) => a + b[0] + b.slice(1).toLowerCase()); // BERLIN → Berlin
+  const seats = [...t.matchAll(/(?:^|\n)\s*((?:Block|Bereich|Rang|Sektor)\b[^\n]*?Reihe[^\n]*?Platz[^\n]*)/gi)].map(m => m[1].trim().replace(/\s+/g, ' '));
+  if (seats.length) out.seats = [...new Set(seats)].join('\n');
+  const nr = t.match(/(?:Bestellnummer|Auftragsnummer|Bestell-?Nr\.?|Buchungsnummer)\s*:?\s*\n?\s*([A-Z0-9][A-Z0-9\/-]{3,})/i); if (nr && /\d/.test(nr[1])) out.booking = nr[1];
+  const pr = t.match(/(?:Gesamtsumme|Gesamtbetrag|Gesamtpreis|Endbetrag)\D{0,60}?([\d.]+),(\d{2})/i) || t.match(/(?:^|\n)\s*Summe\D{0,60}?([\d.]+),(\d{2})/i); if (pr) out.price = `EUR ${pr[1]},${pr[2] === '00' ? '-' : pr[2]}`;
+  return out;
+}
 /* Leere Reise-Felder aus dem Notiztext füllen (z. B. eingefügte Buchungsbestätigung); nur auf dem iPhone, nichts wird verschickt */
 function parseNotes(txt, tripName) {
   const out = {}, t = txt.replace(/\r/g, '');
@@ -849,7 +869,7 @@ function parseNotes(txt, tripName) {
   const ac = urls.find(u => u !== bk); if (ac) out.accom = ac; else if (bk && !out.accom) out.accom = bk;
   const tel = t.match(/(?:Tel(?:efon)?\.?|Fon|Phone)[^\d+]{0,6}(\+?[\d][\d\s/().-]{5,}\d)/i) || t.match(/(?:^|\n)\s*(\+\d{2}[\d\s/().-]{6,}\d)\s*(?:\n|$)/); if (tel) out.phone = tel[1].replace(/\(0\)/, '').replace(/\s+/g, ' ').trim();
   const nr = [...t.matchAll(/(?:Belegnummer|Buchungsnummer|Buchungs-?Nr\.?|Reservierungsnummer|Bestätigungsnummer|Buchung)\s*:?\s*([A-Z0-9][A-Z0-9#\/-]{3,})/gi)].find(m => /\d/.test(m[1])); if (nr) out.booking = nr[1];
-  const pr = t.match(/(?:Gesamtbetrag|Gesamtpreis|Gesamt)\D{0,80}?([\d.]+),(\d{2})/i); if (pr) out.price = `EUR ${pr[1]},${pr[2] === '00' ? '-' : pr[2]}`;
+  const pr = t.match(/(?:Gesamtbetrag|Gesamtpreis|Gesamtsumme)\D{0,80}?([\d.]+),(\d{2})/i) || t.match(/Gesamt\D{0,80}?([\d.]+),(\d{2})/i); if (pr) out.price = `EUR ${pr[1]},${pr[2] === '00' ? '-' : pr[2]}`;
   const dr = t.match(/(\d{1,2})\.(\d{1,2})\.(\d{2,4})\s*[-–]\s*(\d{1,2})\.(\d{1,2})\.(\d{2,4})/);
   if (dr) { const y = v => (v.length === 2 ? '20' + v : v), z = v => v.padStart(2, '0'); out.from = `${y(dr[3])}-${z(dr[2])}-${z(dr[1])}`; out.to = `${y(dr[6])}-${z(dr[5])}-${z(dr[4])}`; }
   // „Anreise: 23. Dez. 2026“ / „Abreise Datum: 25.12.2026“
@@ -2054,7 +2074,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 87;
+const APP_VERSION = 88;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
