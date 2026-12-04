@@ -684,16 +684,25 @@ async function setTripPhoto(id, sid, file) {
   } catch (e) { toast(e.message || 'Foto konnte nicht gespeichert werden'); }
 }
 async function addTripDocs(id, sid, files, fld = 'docs') {
+  // Erst alle Dateien ganz einlesen: Dateien aus der Dropbox/iCloud (Dateien-App) liefert das iPhone sonst manchmal nicht vollständig
+  const ready = [];
   for (const f of files) {
-    toast(`„${f.name}“ wird hochgeladen …`);
-    try {
-      const m = await dbxPutFile(`/reisen/${id}/${f.name.replace(/[\\/:*?"<>|]+/g, '_')}`, f);
-      const docs = [...((stationsOf(id).find(x => x.id === sid) || {})[fld] || []), { name: m.name, path: m.path_display || m.path_lower, size: m.size, added: new Date().toISOString().slice(0, 10) }];
-      commit({ t: 'setStation', l: id, s: sid, patch: { [fld]: docs } });
-      toast(`„${m.name}“ gespeichert`);
-      if (fld === 'docs' && /\.pdf$/i.test(f.name) || f.type === 'application/pdf') await fillFromPdf(id, sid, f);
-    } catch (e) { toast(e.message || 'Hochladen fehlgeschlagen'); }
+    try { const buf = await f.arrayBuffer(); ready.push(new File([buf], f.name || 'Dokument.pdf', { type: f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : 'application/octet-stream') })); }
+    catch (e) { toast(`„${f.name}“ konnte nicht gelesen werden – bitte in der Dateien-App einmal öffnen und erneut versuchen`); }
   }
+  let ok = 0;
+  for (const f of ready) {
+    toast(`„${f.name}“ wird abgelegt …`);
+    try {
+      const safe = f.name.normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').replace(/[. ]+$/, '') || 'Dokument';
+      const m = await dbxPutFile(`/reisen/${id}/${safe}`, f);
+      const docs = [...((stationsOf(id).find(x => x.id === sid) || {})[fld] || []), { name: m.name, path: m.path_display || m.path_lower, size: m.size, added: new Date().toISOString().slice(0, 10) }];
+      commit({ t: 'setStation', l: id, s: sid, patch: { [fld]: docs } }); ok++;
+      toast(`„${m.name}“ gespeichert`);
+      if (fld === 'docs' && /\.pdf$/i.test(f.name)) await fillFromPdf(id, sid, f).catch(() => {});
+    } catch (e) { toast(`„${f.name}“: ${e.message || 'Ablegen fehlgeschlagen'}`); await new Promise(r => setTimeout(r, 2600)); }
+  }
+  if (ready.length > 1 && ok) setTimeout(() => toast(`${ok} von ${ready.length} Dateien abgelegt`), 2700);
 }
 let pdfjs = null;
 async function pdfText(file) {
@@ -860,7 +869,7 @@ function vStation(id, sid) {
        ${T.phone ? `<a class="tlink" href="tel:${esc(T.phone.replace(/[^\d+]/g, ''))}">${I.phone || ''}${esc(T.phone)} anrufen</a>` : ''}
        ${T.email ? `<a class="tlink" href="mailto:${esc(T.email)}">${I.mail || ''}${esc(T.email)}</a>` : ''}`));
   const fileCard = (fld, icon, title, addLabel) => tcard(icon, title, (T[fld] || []).map((d, k) => `<div class="tdoc"><button class="tdocopen" data-act="docOpen" data-f="${fld}" data-st="${sid}" data-k="${k}">${I.file || ''}<span>${esc(d.name)}</span></button>${ed && fld === 'docs' && /\.pdf$/i.test(d.name) ? `<button class="textbtn" data-act="docFill" data-st="${sid}" data-k="${k}">Daten übernehmen</button>` : ''}${ed ? (docDel === fld + ':' + k ? `<button class="smallbtn" data-act="docDelYes" data-f="${fld}" data-st="${sid}" data-k="${k}">Wirklich löschen</button>` : `<button class="textbtn" data-act="docDel" data-f="${fld}" data-k="${k}">Löschen</button>`) : ''}</div>`).join('')
-    + `<label class="tlink filebtn"><input type="file" multiple accept="application/pdf,image/*,.pdf,.doc,.docx,.txt,.pkpass" data-docs="${id}" data-f="${fld}" data-st="${sid}">${I.plus || '+'} ${addLabel}</label>`);
+    + `<label class="tlink filebtn"><input type="file" multiple data-docs="${id}" data-f="${fld}" data-st="${sid}">${I.plus || '+'} ${addLabel}</label>`);
   parts.push(fileCard('docs', 'file', 'Reiseunterlagen', 'Unterlage hinzufügen'));
   parts.push(fileCard('tickets', 'admit', 'Ausflüge &amp; Eintritt', 'Ausflug oder Eintritt hinzufügen'));
   parts.push(tcard('user', 'Kontakte', contactsHtml(id, sid, T)));
@@ -1656,7 +1665,7 @@ document.addEventListener('change', async e => {
     toast(cs.length === 1 ? `„${cs[0].name || 'Kontakt'}“ importiert – „Wofür“ ergänzen und speichern` : `${cs.length} Kontakte importiert`);
     return;
   }
-  if (e.target.matches('input[data-docs]')) { const fs = [...(e.target.files || [])]; if (fs.length) addTripDocs(e.target.dataset.docs, e.target.dataset.st, fs, e.target.dataset.f || 'docs'); return; }
+  if (e.target.matches('input[data-docs]')) { const fs = [...(e.target.files || [])]; e.target.value = ''; if (fs.length) addTripDocs(e.target.dataset.docs, e.target.dataset.st, fs, e.target.dataset.f || 'docs'); return; }
   if (e.target.matches('[data-st][data-trip]')) {
     const r = route(); if (!view.lists[r.id]) return;
     const f = e.target.dataset.trip, v = (e.target.value || '').trim().replace(f === 'place' ? /\s*\n+\s*/g : /$^/, ', '), sid = e.target.dataset.st, T = stationsOf(r.id).find(y => y.id === sid) || {};
@@ -1744,7 +1753,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 48;
+const APP_VERSION = 49;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
