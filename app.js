@@ -838,7 +838,21 @@ function mainStation(id) {
   return S.find(x => x.id === T.main) || S.slice().sort((a, b) => days(b) - days(a))[0];
 }
 const nights = x => { const a = dParts(x.from), b = dParts(x.to); if (!a || !b) return ''; const n = Math.round((new Date(b[0], b[1] - 1, b[2]) - new Date(a[0], a[1] - 1, a[2])) / 864e5); return n > 0 ? `${n} ${n === 1 ? 'Nacht' : 'Nächte'}` : ''; };
-const legsCard = id => tcard('train', 'Anreise &amp; Rückreise', legsHtml(id)); // steht ganz oben: so beginnt die Reise
+const legsCard = id => tcard('train', 'Anreise &amp; Rückreise', travelSwitch(id) + legsHtml(id)); // steht ganz oben: so beginnt die Reise
+/* Schalter: Anreise mit dem Auto oder mit Bahn & Bus (L.trip.travel = 'auto' | 'oev'; ohne Angabe: 'oev', wenn schon Fahrten eingetragen sind) */
+const travelOf = id => ((view.lists[id] || {}).trip || {}).travel || (legsOf(id).length ? 'oev' : '');
+function travelSwitch(id) {
+  const t = travelOf(id), b = (k, ic, l) => `<button class="kindbtn ${t === k ? 'task' : ''}" data-act="travel" data-tv="${k}">${I[ic] || ''} ${l}</button>`;
+  let body = '';
+  if (t === 'auto') {
+    const st = stationsOf(id).find(x => x.place) || {};
+    const to = st.lat != null ? `${st.lat},${st.lon}` : encodeURIComponent(st.place || '');
+    body = st.place
+      ? `<div class="legsearch"><a class="tlink" href="https://maps.apple.com/?daddr=${to}&dirflg=d" target="_blank" rel="noopener">${I.route || ''}Route zu ${esc(st.place)} in Apple Karten</a></div>`
+      : `<div class="cnote" style="margin-bottom:10px">Für die Route bitte beim Ort die Adresse eintragen.</div>`;
+  }
+  return `<div class="legmodes travelsw">${b('auto', 'van', 'Mit dem Auto')}${b('oev', 'train', 'Bahn &amp; Bus')}</div>${body}`;
+}
 const tcard = (icon, title, body, extra = '') => `<section class="tcard ${extra}"><div class="tch">${I[icon] || ''}<span>${title}</span></div>${body}</section>`;
 /* Anreise & Rückreise: Fahrten der ganzen Reise (Zug, Flug, Fähre, Bus …) in L.trip.legs */
 const LEG_MODES = [['zug', 'Zug', 'train'], ['nah', 'Nahverkehr', 'metro'], ['fuss', 'Zu Fuß', 'walk'], ['flug', 'Flug', 'plane'], ['faehre', 'Fähre', 'boat'], ['bus', 'Fernbus', 'bus'], ['auto', 'Auto', 'van'], ['sonst', 'Sonstiges', 'route']];
@@ -851,7 +865,7 @@ let legEdit = null; // { id, k } – k = Fahrt-id oder 'neu'
 const LEG_FIELDS = [['date', 'Datum', 'date', ''], ['dep', 'Ab (Ort)', 'text', 'z. B. Berlin-Spandau'], ['depTime', 'Abfahrt', 'time', ''], ['arr', 'An (Ort)', 'text', 'z. B. Hamburg Hbf'], ['arrTime', 'Ankunft', 'time', ''], ['provider', 'Anbieter oder Linie', 'text', 'z. B. FlixTrain, U3, Bus 134'], ['depPlat', 'Gleis/Steig ab', 'text', 'z. B. 3'], ['arrPlat', 'Gleis/Steig an', 'text', 'z. B. 12'], ['city', 'Stadt (für die Verbindungssuche)', 'text', 'z. B. Berlin, Hamburg'], ['booking', 'Buchungsnummer', 'text', ''], ['note', 'Notiz', 'text', 'z. B. Wagen 5, Platz 23']];
 function legsHtml(id) {
   if (legsOf(id).some(x => x.dep && x.arr && (x.depLat == null || x.arrLat == null))) setTimeout(() => legGeo(id), 300);
-  const legs = legSort(legsOf(id)), ed = legEdit && legEdit.id === id ? legEdit.k : null;
+  const legs = legSort(legsOf(id).filter(x => travelOf(id) !== 'auto' || ['auto', 'faehre', 'sonst'].includes(x.mode))), ed = legEdit && legEdit.id === id ? legEdit.k : null;
   const f = (x, [k, l, t, ph]) => `<label class="tfield"><span>${l}</span><input type="${t}" data-lf="${k}" value="${esc(x[k] || '')}" placeholder="${ph}" autocomplete="off"></label>`;
   const form = x => `<div class="cform">
       <div class="tfield"><span>Verkehrsmittel</span><div class="legmodes">${LEG_MODES.map(([k, l, ic]) => `<button class="kindbtn ${((x.mode || 'zug') === k) ? 'task' : ''}" data-act="legMode" data-mode="${k}">${I[ic] || ''} ${l}</button>`).join('')}</div><input type="hidden" data-lf="mode" value="${esc(x.mode || 'zug')}"></div>
@@ -1667,6 +1681,7 @@ document.addEventListener('click', e => {
     case 'cCancel': cEdit = null; render(); break;
     case 'legEdit': legEdit = { id, k: el.dataset.leg }; render(); break;
     case 'legCancel': legEdit = null; render(); break;
+    case 'travel': { commit({ t: 'setTrip', l: id, patch: { travel: el.dataset.tv } }); break; }
     case 'legMode': { const box = el.closest('.cform'); box.querySelector('[data-lf="mode"]').value = el.dataset.mode; box.querySelectorAll('[data-act="legMode"]').forEach(b => b.classList.toggle('task', b === el)); break; }
     case 'legSave': {
       const box = el.closest('.cform'), x = {}; box.querySelectorAll('[data-lf]').forEach(i => { const v = i.value.trim(); if (v) x[i.dataset.lf] = v; });
@@ -1916,7 +1931,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 66;
+const APP_VERSION = 67;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
