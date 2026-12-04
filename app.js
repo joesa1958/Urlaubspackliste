@@ -1195,11 +1195,11 @@ function vHome() {
       else if (trip) { const S = stationsOf(l.id), T0 = S[0] || {}, c0 = ((T0.place || '').match(/\d{5}\s+([^,]+)/) || [])[1] || '', city = c0 === c0.toUpperCase() ? c0.toLowerCase().replace(/(^|[\s-])\S/g, c => c.toUpperCase()) : c0;
         const where = S.length > 1 ? S.map(x => x.name || 'Station').join(' → ') : [T0.host, city !== l.name ? city : ''].filter(Boolean).join(', '); // Ort statt Packpunkte
         stat = [L.date && L.trip && L.trip.to ? rangeText(L.date, L.trip.to) : '', where].filter(Boolean).join(' · ') || (L.date ? '' : 'noch ohne Datum'); }
-      const thumb = trip ? tripPhoto(l.id) : '', cat = catLabel(gr);
-      return `<a class="row" href="#/${trip ? 'reise' : 'liste'}/${l.id}" ${trip ? '' : `data-act="openList" data-l="${l.id}"`}>
+      const thumb = trip ? tripPhoto(l.id) : '', cat = catLabel(gr), cc = FARBEN[{ Event: 'violett', Kurzreise: 'rosa', Reise: 'blau' }[cat] || 'grau'];
+      return `<a class="row tile" style="--tilebg:${cc[0]};--tilefg:${cc[1]}" href="#/${trip ? 'reise' : 'liste'}/${l.id}" ${trip ? '' : `data-act="openList" data-l="${l.id}"`}>
         ${thumb ? `<span class="listicon thumb"><img src="${thumb}" alt=""></span>` : listIcon(l.icon, l.color)}
-        <span class="listtext">${cat ? `<span class="listcat" style="color:${FARBEN[l.color || 'grau'][1]}">${esc(cat)}</span>` : ''}<span class="listname">${esc(l.name)}</span><span class="liststat">${esc(stat)}</span></span>${dateBadge(L.date)}${I.chev}</a>`; };
-  const sec = (title, rows, cls = '') => rows ? `<section class="group ${cls}">${title ? `<div class="grouphead"><span class="grouptitle">${esc(title)}</span></div>` : ''}<div class="card">${rows}</div></section>` : '';
+        <span class="listtext">${cat ? `<span class="listcat">${esc(cat)}</span>` : ''}<span class="listname">${esc(l.name)}</span><span class="liststat">${esc(stat)}</span></span>${dateBadge(L.date)}${I.chev}</a>`; };
+  const sec = (title, rows, cls = '') => rows ? `<section class="group ${cls}">${title ? `<div class="grouphead"><span class="grouptitle">${esc(title)}</span></div>` : ''}<div class="tiles">${rows}</div></section>` : '';
   const live = [], past = [];
   view.groups.filter(gr => !isArchive(gr)).forEach(gr => gr.lists.forEach(id => { if (!view.lists[id]) return; (tripPast(gr, id) ? past : live).push({ gr, id }); }));
   const dt = x => view.lists[x.id].date || '', endOf = x => ((view.lists[x.id].trip || {}).to || dt(x));
@@ -2107,7 +2107,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 101;
+const APP_VERSION = 102;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

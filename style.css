@@ -439,3 +439,8 @@ textarea.tnotesview:focus { background: var(--bg); border-radius: 8px; box-shado
 .heroback svg { margin-left: -2px; } /* Zurück auf Titelseiten: nur Pfeil, runder Knopf wie rechts */
 .listcat { display: block; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 1px; }
 .appicon { width: 24px; height: 24px; border-radius: 6px; flex: none; background: url(icon-192.png?v=2) center/cover; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+/* Startseite: jede Reise/jeder Termin als eigene Kachel in Pastell der Kategorie (Reise blau, Kurzreise rosa, Event lila) */
+.tiles { display: grid; gap: 8px; }
+.row.tile { background: var(--tilebg); border: 0; border-radius: 14px; }
+.row.tile .listcat { color: var(--tilefg); }
+.group.archive .tiles { opacity: .55; }
