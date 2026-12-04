@@ -184,6 +184,11 @@ function ensureLists(doc) {
 const listGroup = (doc, id) => doc.groups.find(g => g.lists.includes(id));
 
 const allItems = L => L.sections.flatMap(s => s.items);
+/* Vorlagen: eigene Listen außerhalb der Gruppen; Reihenfolge in doc.tpls (ältere Dateien: nur „vorlage“) */
+const tplIdsOf = doc => (Array.isArray(doc.tpls) ? doc.tpls : [TPL]).filter(x => doc.lists && doc.lists[x]);
+const tplIds = () => tplIdsOf(view);
+const isTpl = id => tplIds().includes(id);
+const listTpl = id => { const ids = tplIds(), L = view.lists[id]; return L && ids.includes(L.tpl) ? L.tpl : ids[0]; }; // Vorlage, aus der eine Liste stammt
 
 /* ---------- Änderungen als Operationen (werden bei Konflikten neu angewendet) ---------- */
 function findItem(list, iid) {
@@ -224,12 +229,27 @@ function applyOp(doc, op) {
       doc.lists[TPL] = { name: 'Vorlage', icon: 'list', color: 'grau', done: 'Alles gepackt!', lastDone: null,
         sections: JSON.parse(JSON.stringify(op.sections)).map(x => ({ ...x, items: x.items.map(it => ({ ...it, sel: false })) })) };
       if (!doc.lists[TPL].sections.length) doc.lists[TPL].sections.push({ id: 's-' + TPL, title: '', items: [] });
+      if (Array.isArray(doc.tpls) && !doc.tpls.includes(TPL)) doc.tpls.unshift(TPL);
       doc.seeded[op.key] = true; return;
+    }
+    case 'addTpl': { // neue Vorlage: leer oder als Kopie einer anderen Vorlage
+      if (doc.lists[op.id]) return;
+      const ids = tplIdsOf(doc), src = op.from && ids.includes(op.from) && doc.lists[op.from];
+      const L = src ? JSON.parse(JSON.stringify(src)) : { icon: 'list', color: 'grau', done: 'Alles gepackt!', sections: [{ id: 's-' + op.id, title: '', items: [] }] };
+      L.name = op.name; L.lastDone = null; delete L.marks; delete L.date; delete L.trip; delete L.tpl;
+      if (src) L.sections.forEach((x, si) => { x.id = `${op.id}-s${si}`; x.items.forEach((it, n) => { it.id = `${op.id}-${si}-${n}`; }); });
+      doc.lists[op.id] = L;
+      const at = src ? ids.indexOf(op.from) + 1 : ids.length; ids.splice(at, 0, op.id); doc.tpls = ids; return;
+    }
+    case 'delTpl': { // die letzte Vorlage bleibt
+      const ids = tplIdsOf(doc); if (ids.length < 2 || !ids.includes(op.l)) return;
+      doc.tpls = ids.filter(x => x !== op.l); delete doc.lists[op.l]; return;
     }
     case 'addList': {
       if (doc.lists[op.list.id]) return;
       doc.lists[op.list.id] = newList(op.list.id, op.list.name, op.list.icon);
-      const T = op.fromTpl && doc.lists[TPL];
+      const tid = op.tpl || (op.fromTpl ? TPL : null), T = tid && doc.lists[tid];
+      if (tid && T) doc.lists[op.list.id].tpl = tid; // merken, für „Aus der Vorlage hinzufügen“
       if (T && allItems(T).length) { // neue Liste als Kopie der Vorlage, alle Punkte abgewählt
         doc.lists[op.list.id].sections = T.sections.map((x, si) => ({ id: `${op.list.id}-s${si}`, title: x.title,
           items: x.items.map((it, n) => ({ ...JSON.parse(JSON.stringify(it)), id: `${op.list.id}-${si}-${n}`, sel: false })) }));
@@ -1085,7 +1105,7 @@ function vSelect(id) {
 
 function vEdit(id) {
   const m = meta(id), L = view.lists[id];
-  const filt = id !== TPL; // normale Liste: nur gewählte Punkte bearbeiten, Rest unten „aus der Vorlage“
+  const filt = !isTpl(id); // normale Liste: nur gewählte Punkte bearbeiten, Rest unten „aus der Vorlage“
   const shown = s => filt ? s.items.filter(isSel) : s.items;
   const secs = L.sections.filter(s => !filt || !s.items.length || shown(s).length).map((s, si) => `<section class="group" data-s="${s.id}">
     <div class="grouphead">
@@ -1120,7 +1140,7 @@ function vEdit(id) {
         ${L.sections.length > 1 ? `<div class="pickhead">In Abschnitt verschieben</div>
         <div class="copyto">${L.sections.filter(x => x.id !== s.id).map(x => `<button data-act="moveOne" data-i="${it.id}" data-s="${x.id}"><span>${esc(x.title || 'Ohne Namen')}</span></button>`).join('')}</div>` : ''}
         <div class="pickhead">In andere Liste kopieren</div>
-        <div class="copyto">${[...view.groups.flatMap(g => g.lists), ...(view.lists[TPL] ? [TPL] : [])].filter(x => x !== id).map(meta).filter(Boolean).map(l => `<button data-act="copyItem" data-i="${it.id}" data-to="${l.id}">${listIcon(l.icon, l.color)}<span>${esc(l.name)}</span></button>`).join('')}</div>
+        <div class="copyto">${[...view.groups.flatMap(g => g.lists), ...tplIds()].filter(x => x !== id).map(meta).filter(Boolean).map(l => `<button data-act="copyItem" data-i="${it.id}" data-to="${l.id}">${listIcon(l.icon, l.color)}<span>${esc(l.name)}</span></button>`).join('')}</div>
         <button class="textbtn strong" style="align-self:flex-end" data-act="itemMenu" data-i="${it.id}">Fertig</button>
       </div>` : ''}
       ${itemPick === it.id ? `<div class="picker"><div class="pickhead">Symbol für diesen Punkt</div>
@@ -1135,8 +1155,8 @@ function vEdit(id) {
     </div></section>`).join('');
   return `<div class="screen">
     <header class="top">
-      ${id === TPL ? `<div class="bar"><a class="back" href="#/listen">${I.back}Zurück</a><div class="icons">${refreshBtn()}<a class="textbtn strong" href="#/listen">Fertig</a></div></div>
-      <h1>Vorlage bearbeiten</h1><div class="sub">Neue Packlisten starten als Kopie davon.</div>`
+      ${!filt ? `<div class="bar"><a class="back" href="#/listen">${I.back}Zurück</a><div class="icons">${refreshBtn()}<a class="textbtn strong" href="#/listen">Fertig</a></div></div>
+      <h1>${tplIds().length > 1 ? `Vorlage „${esc(m.name)}“` : 'Vorlage bearbeiten'}</h1><div class="sub">Neue Packlisten starten als Kopie davon.</div>`
       : `<div class="bar"><a class="back" href="#/liste/${id}">${I.back}Packen</a><div class="icons">${refreshBtn()}<a class="iconbtn" href="#/liste/${id}/auswahl" aria-label="Auswahl">${I.select}</a><a class="textbtn strong" href="#/liste/${id}">Fertig</a></div></div>
       <h1>${esc(m.name)} bearbeiten</h1>`}
     </header>
@@ -1158,7 +1178,7 @@ function vEdit(id) {
 let iconPick = null, itemPick = null, itemMenu = null, reserveOpen = false, moveSel = null;
 /* Weitere Punkte: abgewählte Punkte dieser Liste und Punkte der Vorlage, die hier noch fehlen */
 function reserveHtml(id) {
-  const L = view.lists[id], T = id !== TPL && view.lists[TPL];
+  const L = view.lists[id], tid = !isTpl(id) && listTpl(id), T = tid && view.lists[tid];
   const key = it => it.text.trim().toLowerCase() + '|' + (it.resp || ''); // gleicher Name mit anderer Zuständigkeit zählt als eigener Punkt
   const have = new Set(allItems(L).map(key));
   const bySec = new Map(); const put = (title, row) => { const k = title || ''; if (!bySec.has(k)) bySec.set(k, []); bySec.get(k).push(row); };
@@ -1167,10 +1187,34 @@ function reserveHtml(id) {
   const n = [...bySec.values()].reduce((a, r) => a + r.length, 0);
   if (!n) return '';
   return `<section class="group reserve"><button class="reservehead" data-act="reserveToggle">
-      <span>Aus der Vorlage hinzufügen <span class="rcount">${n}</span></span><span aria-hidden="true">${reserveOpen ? '▴' : '▾'}</span></button>
+      <span>Aus der Vorlage${T && tplIds().length > 1 ? ` „${esc(T.name)}“` : ''} hinzufügen <span class="rcount">${n}</span></span><span aria-hidden="true">${reserveOpen ? '▴' : '▾'}</span></button>
     ${reserveOpen ? [...bySec.entries()].map(([title, rows]) => `<div class="grouphead"><span class="grouptitle">${esc(title || 'Ohne Abschnitt')}</span></div>
       <div class="card"><ul>${rows.map(r => `<li><button class="row" data-act="${r.act}" data-i="${r.i}"><span class="plusbtn" aria-hidden="true">+</span>${itemIcon(r.it.icon)}<span class="label">${esc(r.it.text)}</span>${chip(r.it.resp)}</button></li>`).join('')}</ul></div>`).join('') : ''}
   </section>`;
+}
+/* Vorlagen in der Übersicht: umbenennen, öffnen, duplizieren, löschen (die letzte nicht), neue anlegen */
+function tplSection() {
+  const ids = tplIds(); if (!ids.length) return '';
+  return `<section class="group"><div class="grouphead"><span class="grouptitle">Vorlagen für Packlisten</span></div>
+    <div class="card"><ul class="items">${ids.map(meta).filter(Boolean).map(l => `<li><div class="erow">
+      ${ids.length > 1 ? `<button class="minus" data-act="delTpl" data-l="${l.id}" aria-label="Vorlage „${esc(l.name)}“ löschen"><span></span></button>` : ''}
+      <a class="iconpick" href="#/liste/${l.id}/bearbeiten" aria-label="Vorlage „${esc(l.name)}“ bearbeiten">${listIcon('list', 'grau')}</a>
+      <div class="etext"><textarea rows="1" data-act="listName" data-l="${l.id}" aria-label="Vorlage umbenennen" enterkeyhint="done">${esc(l.name)}</textarea>
+        <a class="ldate" style="text-decoration:none" href="#/liste/${l.id}/bearbeiten">${allItems(view.lists[l.id]).length} Punkte · Punkte bearbeiten ›</a></div>
+      <button class="iconbtn small" data-act="dupTpl" data-l="${l.id}" aria-label="Vorlage „${esc(l.name)}“ duplizieren">${I.copy}</button>
+    </div></li>`).join('')}</ul>
+    <form class="addrow" data-act="addTpl"><span class="plus" aria-hidden="true">+</span>
+      <label class="sr" for="addtpl">Leere Vorlage hinzufügen</label>
+      <input id="addtpl" placeholder="Leere Vorlage hinzufügen" enterkeyhint="enter" autocomplete="off"></form></div>
+    <p class="hint">Jede neue Reise oder Liste bekommt eine Packliste als Kopie einer Vorlage, mit allen Punkten abgewählt. ${ids.length > 1 ? 'Beim Anlegen wählt ihr, welche Vorlage passt.' : 'Gibt es mehrere Vorlagen, wählt ihr beim Anlegen, welche passt.'} Danach wählt ihr aus, was mitkommt. Tipp: Mit dem Kopier-Symbol eine Vorlage duplizieren und daraus z. B. eine Kurzreise-Vorlage machen. Vorlagen erscheinen nicht in der Übersicht.</p></section>`;
+}
+let addPick = null; // neue Reise/Liste: wartet auf die Wahl der Vorlage { g, name }
+function addPickHtml(g) {
+  if (!addPick || addPick.g !== g.id) return '';
+  return `<div class="picker"><div class="pickhead">„${esc(addPick.name)}“ – welche Vorlage?</div>
+    <div class="copyto">${tplIds().map(meta).filter(Boolean).map(l => `<button data-act="addWithTpl" data-tpl="${l.id}">${listIcon('list', 'grau')}<span>${esc(l.name)} · ${allItems(view.lists[l.id]).length} Punkte</span></button>`).join('')}
+      <button data-act="addWithTpl" data-tpl=""><span>Ohne Vorlage (leere Liste)</span></button></div>
+    <button class="textbtn" style="align-self:flex-end" data-act="addPickCancel">Abbrechen</button></div>`;
 }
 function vLists() {
   const groups = view.groups.map((g, gi) => `<section class="group" data-s="${g.id}">
@@ -1208,7 +1252,7 @@ function vLists() {
     <form class="addrow" data-act="addList" data-s="${g.id}"><span class="plus" aria-hidden="true">+</span>
       <label class="sr" for="addl-${g.id}">${isTripGroup(g) ? 'Reise' : 'Liste'} hinzufügen</label>
       <input id="addl-${g.id}" placeholder="${isTripGroup(g) ? 'Reise' : 'Liste'} hinzufügen" enterkeyhint="enter" autocomplete="off"></form>
-    </div></section>`).join('');
+    ${addPickHtml(g)}</div></section>`).join('');
   return `<div class="screen">
     <header class="top">
       <div class="bar"><a class="back" href="#/">${I.back}Reisen</a><div class="icons">${refreshBtn()}<a class="textbtn strong" href="#/">Fertig</a></div></div>
@@ -1216,10 +1260,7 @@ function vLists() {
     </header>
     <main class="content">${groups}
       <button class="dashed" data-act="addGroup">Gruppe hinzufügen</button>
-      ${view.lists[TPL] ? `<section class="group"><div class="grouphead"><span class="grouptitle">Vorlage für Packlisten</span></div>
-        <div class="card"><a class="row" href="#/liste/${TPL}/bearbeiten">${listIcon('list', 'grau')}
-          <span class="listtext"><span class="listname">Vorlage</span><span class="liststat">${allItems(view.lists[TPL]).length} Punkte · erscheint nicht in der Übersicht</span></span>${I.chev}</a></div>
-        <p class="hint">Jede neue Reise oder Liste bekommt eine Packliste als Kopie der Vorlage, mit allen Punkten abgewählt. Danach wählt ihr aus, was mitkommt.</p></section>` : ''}
+      ${tplSection()}
       <p class="hint">Namen direkt antippen und ändern. Symbol antippen, um Symbol und Farbe zu wählen. Das Kopier-Symbol dupliziert eine Liste mit allen Punkten. Listen am Griff rechts in eine andere Reihenfolge oder Gruppe ziehen. Gruppen mit den Pfeilen verschieben.</p>
     </main>
     <a class="foot" href="#/einstellungen" data-status></a>
@@ -1404,6 +1445,20 @@ document.addEventListener('click', e => {
       if (confirm(`„${L.name}“${n ? ` mit ${n} Punkt${n === 1 ? '' : 'en'}` : ''} löschen? Das lässt sich nicht rückgängig machen.`)) { resetRun(el.dataset.l); commit({ t: 'delList', l: el.dataset.l }); }
       break;
     }
+    case 'addWithTpl': if (addPick) addListFrom(addPick.g, addPick.name, el.dataset.tpl); break;
+    case 'addPickCancel': addPick = null; render(); break;
+    case 'dupTpl': {
+      const L = view.lists[el.dataset.l], nid = 't-' + uid();
+      commit({ t: 'addTpl', id: nid, from: el.dataset.l, name: L.name + ' (Kopie)' });
+      toast(`„${L.name} (Kopie)“ angelegt – Namen antippen zum Ändern`);
+      const t = document.querySelector(`textarea[data-l="${nid}"]`); if (t) { t.focus(); t.select(); }
+      break;
+    }
+    case 'delTpl': {
+      const L = view.lists[el.dataset.l], n = allItems(L).length;
+      if (confirm(`Vorlage „${L.name}“${n ? ` mit ${n} Punkt${n === 1 ? '' : 'en'}` : ''} löschen? Bestehende Packlisten bleiben, wie sie sind. Das lässt sich nicht rückgängig machen.`)) commit({ t: 'delTpl', l: el.dataset.l });
+      break;
+    }
     case 'addGroup': {
       const gid = 'g-' + uid(); commit({ t: 'addGroup', g: { id: gid, name: '' } });
       const inp = document.querySelector(`.sectitle[data-g="${gid}"]`); if (inp) inp.focus(); break;
@@ -1498,7 +1553,7 @@ document.addEventListener('click', e => {
     case 'reserveToggle': reserveOpen = !reserveOpen; render(); break;
     case 'unselItem': { const f = findItem(view.lists[id], el.dataset.i); if (f) { commit({ t: 'editItem', l: id, i: f.item.id, patch: { sel: false } }); toast(`„${f.item.text}“ herausgenommen – unten wieder hinzufügbar`); } break; }
     case 'selItem': { const f = findItem(view.lists[id], el.dataset.i); if (f) { commit({ t: 'editItem', l: id, i: f.item.id, patch: { sel: true } }); toast(`„${f.item.text}“ hinzugefügt`); } break; }
-    case 'addFromTpl': { const f = findItem(view.lists[TPL], el.dataset.i); if (f) { commit({ t: 'copyItem', l: TPL, i: f.item.id, to: id, id: 'i-' + uid() }); toast(`„${f.item.text}“ hinzugefügt`); } break; }
+    case 'addFromTpl': { const tid = listTpl(id), f = tid && findItem(view.lists[tid], el.dataset.i); if (f) { commit({ t: 'copyItem', l: tid, i: f.item.id, to: id, id: 'i-' + uid() }); toast(`„${f.item.text}“ hinzugefügt`); } break; }
     case 'delItem': {
       const f = findItem(view.lists[id], el.dataset.i);
       if (f && (!f.item.text || confirm(`„${f.item.text}“ löschen?`))) commit({ t: 'delItem', l: id, i: f.item.id });
@@ -1557,15 +1612,25 @@ document.addEventListener('focusout', e => { if (e.target.matches('[data-act="it
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.matches('[data-act="itemText"],[data-act="secTitle"],[data-act="listName"],[data-act="groupTitle"]')) { e.preventDefault(); e.target.blur(); }
 });
+function addListFrom(g, name, tpl) {
+  const nid = 'l-' + uid(), T = tpl && view.lists[tpl], fromTpl = !!(T && allItems(T).length);
+  addPick = null;
+  commit({ t: 'addList', g, list: { id: nid, name, icon: fromTpl ? 'suitcase' : 'list' }, tpl: fromTpl ? tpl : '' });
+  if (fromTpl) { const a = document.activeElement; if (a && a.blur) a.blur(); location.hash = `#/liste/${nid}/auswahl`; toast(`Aus der Vorlage „${T.name}“ angelegt – jetzt auswählen, was mitkommt`); }
+  else { const again = document.querySelector(`form.addrow[data-s="${g}"] input`); if (again) again.focus(); }
+}
 document.addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target, r = route();
   if (f.dataset.act === 'addList') {
     const inp = f.querySelector('input'), name = inp.value.trim(); if (!name) return;
-    const nid = 'l-' + uid(), T = view.lists[TPL], fromTpl = !!(T && allItems(T).length);
-    commit({ t: 'addList', g: f.dataset.s, list: { id: nid, name, icon: fromTpl ? 'suitcase' : 'list' }, fromTpl });
-    if (fromTpl) { inp.blur(); location.hash = `#/liste/${nid}/auswahl`; toast('Aus der Vorlage angelegt – jetzt auswählen, was mitkommt'); }
-    else { const again = document.querySelector(`form.addrow[data-s="${f.dataset.s}"] input`); if (again) again.focus(); }
+    const usable = tplIds().filter(x => allItems(view.lists[x]).length);
+    if (usable.length > 1) { inp.blur(); addPick = { g: f.dataset.s, name }; render(); return; } // mehrere Vorlagen: erst wählen
+    addListFrom(f.dataset.s, name, usable[0] || '');
+  } else if (f.dataset.act === 'addTpl') {
+    const inp = f.querySelector('input'), name = inp.value.trim(); if (!name) return;
+    const nid = 't-' + uid(); commit({ t: 'addTpl', id: nid, name });
+    inp.blur(); location.hash = `#/liste/${nid}/bearbeiten`; toast(`Vorlage „${name}“ angelegt – jetzt Punkte hinzufügen`);
   } else if (f.dataset.act === 'addItem') {
     const inp = f.querySelector('input'), text = inp.value.trim(); if (!text) return;
     const sid = f.dataset.s;
@@ -1677,7 +1742,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 45;
+const APP_VERSION = 46;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
