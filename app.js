@@ -841,7 +841,7 @@ const legSort = a => a.slice().sort((x, y) => ((x.date || '9') + (x.depTime || '
 let legEdit = null; // { id, k } – k = Fahrt-id oder 'neu'
 const LEG_FIELDS = [['date', 'Datum', 'date', ''], ['dep', 'Ab (Ort)', 'text', 'z. B. Berlin-Spandau'], ['depTime', 'Abfahrt', 'time', ''], ['arr', 'An (Ort)', 'text', 'z. B. Hamburg Hbf'], ['arrTime', 'Ankunft', 'time', ''], ['provider', 'Anbieter oder Linie', 'text', 'z. B. FlixTrain, U3, Bus 134'], ['depPlat', 'Gleis/Steig ab', 'text', 'z. B. 3'], ['arrPlat', 'Gleis/Steig an', 'text', 'z. B. 12'], ['city', 'Stadt (für die Verbindungssuche)', 'text', 'z. B. Berlin, Hamburg'], ['booking', 'Buchungsnummer', 'text', ''], ['note', 'Notiz', 'text', 'z. B. Wagen 5, Platz 23']];
 function legsHtml(id) {
-  if (legsOf(id).some(x => x.mode === 'nah' && x.city && ((x.dep && x.depLat == null) || (x.arr && x.arrLat == null)))) setTimeout(() => legGeo(id), 300);
+  if (legsOf(id).some(x => x.dep && x.arr && (x.depLat == null || x.arrLat == null))) setTimeout(() => legGeo(id), 300);
   const legs = legSort(legsOf(id)), ed = legEdit && legEdit.id === id ? legEdit.k : null;
   const f = (x, [k, l, t, ph]) => `<label class="tfield"><span>${l}</span><input type="${t}" data-lf="${k}" value="${esc(x[k] || '')}" placeholder="${ph}" autocomplete="off"></label>`;
   const form = x => `<div class="cform">
@@ -875,7 +875,7 @@ function legsHtml(id) {
 /* Verbindung in Apple Karten öffnen (Start und Ziel vorbelegt, Verkehrsmittel: öffentlich).
    BVG-Fahrinfo und hvv-App lassen sich nicht zuverlässig mit Start/Ziel/Zeit aufrufen. */
 function legSearch(x) {
-  if (x.mode !== 'nah' || !x.dep || !x.arr) return '';
+  if (!x.dep || !x.arr) return '';
   const q = p => encodeURIComponent(x.city && !p.includes(x.city) ? `${p}, ${x.city}` : p);
   const from = x.depLat != null ? `${x.depLat},${x.depLon}` : q(x.dep), to = x.arrLat != null ? `${x.arrLat},${x.arrLon}` : q(x.arr);
   return `<div class="legsearch"><a class="tlink" href="https://maps.apple.com/?saddr=${from}&daddr=${to}&dirflg=r" target="_blank" rel="noopener">${I.route || ''}Verbindung in Apple Karten</a></div>`;
@@ -898,7 +898,7 @@ async function legGeo(id) {
   if (legGeoBusy.has(id) || !navigator.onLine) return; legGeoBusy.add(id);
   try {
     for (const x of legsOf(id)) {
-      if (x.mode !== 'nah' || !x.city) continue;
+      if (!x.dep || !x.arr) continue;
       const patch = {};
       if (x.dep && x.depLat == null) { const g = await legGeoOne(x.dep, x.city); if (g) [patch.depLat, patch.depLon] = g; }
       if (x.arr && x.arrLat == null) { const g = await legGeoOne(x.arr, x.city); if (g) [patch.arrLat, patch.arrLon] = g; }
@@ -1904,7 +1904,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 59;
+const APP_VERSION = 60;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
