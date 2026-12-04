@@ -883,7 +883,7 @@ function travelSwitch(id, sid) {
       ? `<div class="legsearch"><a class="tlink" href="https://maps.apple.com/?${from}daddr=${pt(st)}&dirflg=d" target="_blank" rel="noopener">${I.route || ''}Route ${prev && prev.place ? `von ${esc(prev.name || 'vorher')} ` : ''}in Apple Karten</a></div>`
       : `<div class="cnote" style="margin-bottom:10px">Für die Route bitte beim Ort die Adresse eintragen.</div>`;
   }
-  return `<div class="legmodes travelsw">${b('auto', 'van', 'Mit dem Auto')}${b('oev', 'train', 'Bahn &amp; Bus')}</div>${body}`;
+  return `<div class="legmodes travelsw">${b('auto', 'van', 'Auto')}${b('oev', 'train', 'Bahn &amp; Bus')}${b('flug', 'plane', 'Flug')}</div>${body}`;
 }
 const tcard = (icon, title, body, extra = '') => `<section class="tcard ${extra}"><div class="tch">${I[icon] || ''}<span>${title}</span></div>${body}</section>`;
 /* Anreise & Rückreise: Fahrten der ganzen Reise (Zug, Flug, Fähre, Bus …) in L.trip.legs */
@@ -900,7 +900,7 @@ function legsHtml(id, sid) {
   const auto = travelOf(id, sid) === 'auto', legs = legSort(stLegs(id, sid).filter(x => !auto || ['auto', 'faehre', 'sonst'].includes(x.mode))), ed = legEdit && legEdit.id === id ? legEdit.k : null;
   const f = (x, [k, l, t, ph]) => `<label class="tfield"><span>${l}</span><input type="${t}" data-lf="${k}" value="${esc(x[k] || '')}" placeholder="${ph}" autocomplete="off"></label>`;
   const form = x => `<div class="cform">
-      <div class="tfield"><span>Verkehrsmittel</span><div class="legmodes">${LEG_MODES.map(([k, l, ic]) => `<button class="kindbtn ${((x.mode || (auto ? 'faehre' : 'zug')) === k) ? 'task' : ''}" data-act="legMode" data-mode="${k}">${I[ic] || ''} ${l}</button>`).join('')}</div><input type="hidden" data-lf="mode" value="${esc(x.mode || (auto ? 'faehre' : 'zug'))}"></div>
+      <div class="tfield"><span>Verkehrsmittel</span><div class="legmodes">${LEG_MODES.map(([k, l, ic]) => `<button class="kindbtn ${((x.mode || (auto ? 'faehre' : travelOf(id, sid) === 'flug' ? 'flug' : 'zug')) === k) ? 'task' : ''}" data-act="legMode" data-mode="${k}">${I[ic] || ''} ${l}</button>`).join('')}</div><input type="hidden" data-lf="mode" value="${esc(x.mode || (auto ? 'faehre' : travelOf(id, sid) === 'flug' ? 'flug' : 'zug'))}"></div>
       ${f(x, LEG_FIELDS[0])}
       <div class="trow2">${f(x, LEG_FIELDS[1])}${f(x, LEG_FIELDS[2])}</div>
       <div class="trow2">${f(x, LEG_FIELDS[3])}${f(x, LEG_FIELDS[4])}</div>
@@ -1980,7 +1980,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 78;
+const APP_VERSION = 79;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
