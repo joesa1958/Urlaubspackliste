@@ -414,3 +414,5 @@ textarea.tnotesview:focus { background: var(--bg); border-radius: 8px; box-shado
 .travelsw .kindbtn { flex: 1; justify-content: center; }
 .legdocs { margin-top: 6px; }
 .legdocs:empty { display: none; }
+.tren { gap: 8px; align-items: center; }
+.tren input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line, #ccc); border-radius: 8px; }

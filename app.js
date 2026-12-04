@@ -347,6 +347,12 @@ function applyOp(doc, op) {
       if (fr.length) L.date = fr[0]; if (to.length) t.to = to[to.length - 1];
       break;
     }
+    case 'renameFile': { // Datei wurde in der Dropbox umbenannt: alle Verweise in dieser Reise anpassen
+      const t = L.trip || {}, fix = arr => (arr || []).forEach(d => { if (d.path === op.from) { d.path = op.to; d.name = op.name; } });
+      (t.stations || []).forEach(x => ['docs', 'tickets', 'travelDocs'].forEach(f => fix(x[f])));
+      ['docs', 'tickets', 'travelDocs'].forEach(f => fix(t[f])); (t.legs || []).forEach(x => fix(x.files));
+      break;
+    }
     case 'setLeg': { // eine einzelne Fahrt ändern/anlegen/löschen – so gehen gleichzeitige Änderungen an anderen Fahrten nicht verloren
       const t = L.trip = L.trip || {}, legs = t.legs = t.legs || [], i = legs.findIndex(y => y.id === op.id);
       if (op.del) { if (i >= 0) legs.splice(i, 1); }
@@ -735,6 +741,21 @@ async function addTripDocs(id, sid, files, fld = 'docs') {
   }
   if (ready.length > 1 && ok) setTimeout(() => toast(`${ok} von ${ready.length} Dateien abgelegt`), 2700);
 }
+async function renameTripFile(id, from, name0) {
+  const ext = (from.match(/\.[^./]+$/) || [''])[0];
+  let name = name0.normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').replace(/[. ]+$/, '').trim();
+  if (!name) { toast('Bitte einen Namen eingeben'); return; }
+  if (ext && !name.toLowerCase().endsWith(ext.toLowerCase())) name += ext;
+  const dir = from.slice(0, from.lastIndexOf('/') + 1);
+  if (dir + name === from) { docRen = null; render(); return; }
+  toast('Wird umbenannt …');
+  try {
+    const r = await dbxApi('files/move_v2', { from_path: from, to_path: dir + name, autorename: true });
+    const m = r.metadata || {}; docRen = null;
+    commit({ t: 'renameFile', l: id, from, to: m.path_display || dir + name, name: m.name || name });
+    toast(`Umbenannt in „${m.name || name}“`);
+  } catch (e) { toast('Umbenennen hat nicht geklappt – ist die Datei noch in der Dropbox?'); }
+}
 let pdfjs = null;
 async function pdfText(file) {
   if (!pdfjs) { pdfjs = await import(new URL('lib/pdf.min.mjs', location.href).href); pdfjs.GlobalWorkerOptions.workerSrc = new URL('lib/pdf.worker.min.mjs', location.href).href; }
@@ -795,7 +816,7 @@ async function openTripDoc(id, path) {
   try { const j = await dbxApi('files/get_temporary_link', { path }); if (w) w.location.href = j.link; else location.href = j.link; }
   catch (e) { if (w) w.close(); toast('Dokument nicht erreichbar – besteht eine Verbindung?'); }
 }
-let docDel = null;
+let docDel = null, docRen = null; // docRen = Pfad der Datei, die gerade umbenannt wird
 /* Leere Reise-Felder aus dem Notiztext füllen (z. B. eingefügte Buchungsbestätigung); nur auf dem iPhone, nichts wird verschickt */
 function parseNotes(txt, tripName) {
   const out = {}, t = txt.replace(/\r/g, '');
@@ -993,7 +1014,7 @@ function vStation(id, sid) {
   const apple = T.place ? `https://maps.apple.com/?address=${encodeURIComponent(T.place)}&q=${encodeURIComponent(T.place)}${T.lat ? `&ll=${T.lat},${T.lon}` : ''}` : '';
   const map = T.lat ? `<a class="tmap" href="${apple}" target="_blank" rel="noopener" aria-label="Ort in Apple Karten öffnen"><iframe src="https://www.openstreetmap.org/export/embed.html?bbox=${T.lon - 0.04},${T.lat - 0.018},${T.lon + 0.04},${T.lat + 0.018}&layer=mapnik&marker=${T.lat},${T.lon}" loading="lazy" tabindex="-1" title="Karte"></iframe></a>` : '';
   const link = u => esc(/^https?:/i.test(u) ? u : 'https://' + u);
-  const fileRows = (fld, addLabel) => (T[fld] || []).map((d, k) => `<div class="tdoc"><button class="tdocopen" data-act="docOpen" data-f="${fld}" data-st="${sid}" data-k="${k}">${I.file || ''}<span>${esc(d.name)}</span></button>${ed && fld === 'docs' && /\.pdf$/i.test(d.name) ? `<button class="textbtn" data-act="docFill" data-st="${sid}" data-k="${k}">Daten übernehmen</button>` : ''}${ed ? (docDel === fld + ':' + k ? `<button class="smallbtn" data-act="docDelYes" data-f="${fld}" data-st="${sid}" data-k="${k}">Wirklich löschen</button>` : `<button class="textbtn" data-act="docDel" data-f="${fld}" data-k="${k}">Löschen</button>`) : ''}</div>`).join('')
+  const fileRows = (fld, addLabel) => (T[fld] || []).map((d, k) => ed && docRen === d.path ? `<div class="tdoc tren"><input type="text" data-renin value="${esc(d.name.replace(/\.[^.]+$/, ''))}" autocomplete="off" enterkeyhint="done"><button class="smallbtn" data-act="fileRenSave" data-path="${esc(d.path)}">Speichern</button><button class="textbtn" data-act="fileRenNo">Abbrechen</button></div>` : `<div class="tdoc"><button class="tdocopen" data-act="docOpen" data-f="${fld}" data-st="${sid}" data-k="${k}">${I.file || ''}<span>${esc(d.name)}</span></button>${ed && fld === 'docs' && /\.pdf$/i.test(d.name) ? `<button class="textbtn" data-act="docFill" data-st="${sid}" data-k="${k}">Daten übernehmen</button>` : ''}${ed && docRen !== d.path ? `<button class="textbtn" data-act="fileRen" data-path="${esc(d.path)}">Umbenennen</button>` : ''}${ed ? (docDel === fld + ':' + k ? `<button class="smallbtn" data-act="docDelYes" data-f="${fld}" data-st="${sid}" data-k="${k}">Wirklich löschen</button>` : `<button class="textbtn" data-act="docDel" data-f="${fld}" data-k="${k}">Löschen</button>`) : ''}</div>`).join('')
     + `<label class="tlink filebtn"><input type="file" multiple data-docs="${id}" data-f="${fld}" data-st="${sid}">${I.plus || '+'} ${addLabel}</label>`;
   const fileCard = (fld, icon, title, addLabel) => tcard(icon, title, fileRows(fld, addLabel));
   const parts = [];
@@ -1740,6 +1761,9 @@ document.addEventListener('click', e => {
         .catch(() => toast('PDF nicht erreichbar – besteht eine Verbindung?'));
       break;
     }
+    case 'fileRen': docRen = el.dataset.path; docDel = null; render(); setTimeout(() => { const i = document.querySelector('[data-renin]'); if (i) { i.focus(); i.select(); } }, 50); break;
+    case 'fileRenNo': docRen = null; render(); break;
+    case 'fileRenSave': renameTripFile(id, el.dataset.path, (el.parentElement.querySelector('[data-renin]') || {}).value || ''); break;
     case 'docDelYes': {
       const fld = el.dataset.f || 'docs', T = stationsOf(id).find(y => y.id === el.dataset.st) || {}, docs = [...(T[fld] || [])], d = docs[+el.dataset.k]; docDel = null;
       if (d) { docs.splice(+el.dataset.k, 1); commit({ t: 'setStation', l: id, s: T.id, patch: { [fld]: docs.length ? docs : '' } }); dbxApi('files/delete_v2', { path: d.path }).catch(() => {}); toast(`„${d.name}“ gelöscht`); }
@@ -1819,6 +1843,7 @@ function commitText(inp) {
 }
 document.addEventListener('focusout', e => { if (e.target.matches('[data-act="itemText"],[data-act="itemNote"],[data-act="secTitle"],[data-act="listName"],[data-act="groupTitle"]')) commitText(e.target); });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('[data-renin]')) { e.preventDefault(); const b = e.target.parentElement.querySelector('[data-act="fileRenSave"]'); if (b) b.click(); return; }
   if (e.key === 'Enter' && e.target.matches('[data-act="itemText"],[data-act="secTitle"],[data-act="listName"],[data-act="groupTitle"]')) { e.preventDefault(); e.target.blur(); }
 });
 function addListFrom(g, name, tpl) {
@@ -1953,7 +1978,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 71;
+const APP_VERSION = 72;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
