@@ -832,7 +832,7 @@ const legDate = iso => { const p = dParts(iso); if (!p) return ''; const d = new
 const legsOf = id => ((view.lists[id] || {}).trip || {}).legs || [];
 const legSort = a => a.slice().sort((x, y) => ((x.date || '9') + (x.depTime || '')) < ((y.date || '9') + (y.depTime || '')) ? -1 : 1);
 let legEdit = null; // { id, k } – k = Fahrt-id oder 'neu'
-const LEG_FIELDS = [['date', 'Datum', 'date', ''], ['dep', 'Ab (Ort)', 'text', 'z. B. Berlin-Spandau'], ['depTime', 'Abfahrt', 'time', ''], ['arr', 'An (Ort)', 'text', 'z. B. Hamburg Hbf'], ['arrTime', 'Ankunft', 'time', ''], ['provider', 'Anbieter oder Linie', 'text', 'z. B. FlixTrain, U3, Bus 134'], ['depPlat', 'Gleis/Steig ab', 'text', 'z. B. 3'], ['arrPlat', 'Gleis/Steig an', 'text', 'z. B. 12'], ['booking', 'Buchungsnummer', 'text', ''], ['note', 'Notiz', 'text', 'z. B. Wagen 5, Platz 23']];
+const LEG_FIELDS = [['date', 'Datum', 'date', ''], ['dep', 'Ab (Ort)', 'text', 'z. B. Berlin-Spandau'], ['depTime', 'Abfahrt', 'time', ''], ['arr', 'An (Ort)', 'text', 'z. B. Hamburg Hbf'], ['arrTime', 'Ankunft', 'time', ''], ['provider', 'Anbieter oder Linie', 'text', 'z. B. FlixTrain, U3, Bus 134'], ['depPlat', 'Gleis/Steig ab', 'text', 'z. B. 3'], ['arrPlat', 'Gleis/Steig an', 'text', 'z. B. 12'], ['city', 'Stadt (für die Verbindungssuche)', 'text', 'z. B. Berlin, Hamburg'], ['booking', 'Buchungsnummer', 'text', ''], ['note', 'Notiz', 'text', 'z. B. Wagen 5, Platz 23']];
 function legsHtml(id) {
   const legs = legSort(legsOf(id)), ed = legEdit && legEdit.id === id ? legEdit.k : null;
   const f = (x, [k, l, t, ph]) => `<label class="tfield"><span>${l}</span><input type="${t}" data-lf="${k}" value="${esc(x[k] || '')}" placeholder="${ph}" autocomplete="off"></label>`;
@@ -859,9 +859,18 @@ function legsHtml(id) {
       <div class="legline"><span class="legtime">${esc(x.arrTime || '')}</span><span>${esc(x.arr || '–')}${plat(x.arrPlat)}</span></div>
       ${x.booking ? `<div class="tline">Buchungsnummer <b>${esc(x.booking)}</b></div>` : ''}
       ${x.note ? `<div class="cnote">${esc(x.note)}</div>` : ''}
+      ${legSearch(x)}
       ${(x.files || []).map((d, n) => `<div class="tdoc"><button class="tdocopen" data-act="legFileOpen" data-leg="${x.id}" data-k="${n}">${I.file || ''}<span>${esc(d.name)}</span></button></div>`).join('')}
       ${x.mode === 'nah' ? '' : `<label class="tlink filebtn"><input type="file" multiple data-legfile="${id}" data-leg="${x.id}">${I.plus || '+'} Datei anhängen (z. B. Boarding-Pass)</label>`}</div>`); }).join('')
     + (ed === 'neu' ? form({}) : `<button class="tlink tadd" data-act="legEdit" data-leg="neu">${I.plus || '+'} Fahrt hinzufügen</button>`);
+}
+/* Verbindung in Apple Karten / Google Maps öffnen (Start und Ziel vorbelegt, Verkehrsmittel: öffentlich).
+   BVG-Fahrinfo und hvv-App lassen sich nicht zuverlässig mit Start/Ziel/Zeit aufrufen. */
+function legSearch(x) {
+  if (x.mode !== 'nah' || !x.dep || !x.arr) return '';
+  const q = p => encodeURIComponent(x.city && !p.includes(x.city) ? `${p}, ${x.city}` : p);
+  return `<div class="legsearch"><a class="tlink" href="https://maps.apple.com/?saddr=${q(x.dep)}&daddr=${q(x.arr)}&dirflg=r" target="_blank" rel="noopener">${I.route || ''}Verbindung in Apple Karten</a>
+    <a class="tlink" href="https://www.google.com/maps/dir/?api=1&origin=${q(x.dep)}&destination=${q(x.arr)}&travelmode=transit" target="_blank" rel="noopener">${I.route || ''}Verbindung in Google Maps</a></div>`;
 }
 async function addLegFiles(id, lid, files) {
   for (const f0 of files) {
@@ -1861,7 +1870,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 55;
+const APP_VERSION = 56;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
