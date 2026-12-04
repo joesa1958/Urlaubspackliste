@@ -9,6 +9,12 @@ const LS = 'urlaub.';
 
 /* ---------- Hilfen ---------- */
 const $ = (s, r = document) => r.querySelector(s);
+/* Webadressen in freiem Text antippbar machen */
+const URL_RE = /\b((?:https?:\/\/|www\.)[^\s<>"']+[^\s<>"'.,;:!?)\]])/gi;
+const linkHref = u => /^https?:/i.test(u) ? u : 'https://' + u;
+const linkify = t => esc(t).replace(/(?:https?:\/\/|www\.)[^\s<>"]+?(?=[.,;:!?)\]]*(?:\s|$))/gi, m => { const raw = m.replace(/&amp;/g, '&'); return `<a href="${esc(linkHref(raw))}" target="_blank" rel="noopener">${m}</a>`; });
+const linkShort = u => u.replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/[/?#].*$/, '');
+const notesLinks = t => { const us = [...new Set(String(t || '').match(URL_RE) || [])]; return us.length ? `<div class="tnotelinks">${us.map(u => `<a class="tlink" href="${esc(linkHref(u))}" target="_blank" rel="noopener">${I.link || ''}${esc(linkShort(u))}</a>`).join('')}</div>` : ''; };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -921,7 +927,7 @@ function legsHtml(id, sid) {
       <div class="legline"><span class="legtime">${esc(x.depTime || '')}</span><span>${esc(x.dep || '–')}${plat(x.depPlat)}</span></div>
       <div class="legline"><span class="legtime">${esc(x.arrTime || '')}</span><span>${esc(x.arr || '–')}${plat(x.arrPlat)}</span></div>
       ${x.booking ? `<div class="tline">Buchungsnummer <b>${esc(x.booking)}</b></div>` : ''}
-      ${x.note ? `<div class="cnote">${esc(x.note)}</div>` : ''}
+      ${x.note ? `<div class="cnote">${linkify(x.note)}</div>` : ''}
       ${x.mode === 'faehre' ? '' : legSearch(x)}
       ${(x.files || []).map((d, n) => `<div class="tdoc"><button class="tdocopen" data-act="legFileOpen" data-leg="${x.id}" data-k="${n}">${I.file || ''}<span>${esc(d.name)}</span></button></div>`).join('')}
       ${x.mode === 'nah' || x.mode === 'fuss' || x.mode === 'faehre' ? '' : `<label class="tlink filebtn"><input type="file" multiple data-legfile="${id}" data-leg="${x.id}">${I.plus || '+'} Datei anhängen (z. B. Boarding-Pass)</label>`}</div>`); }).join('')
@@ -981,7 +987,7 @@ function tripCommon(id, m) {
   const packed = st.total ? `${st.doneCount} von ${st.total} erledigt` : items.length ? 'noch nichts ausgewählt' : 'noch leer';
   parts.push(`<a class="tcard tpack" href="#/liste/${id}" data-act="openList" data-l="${id}"><div class="tch">${I.suitcase}<span>Packliste</span></div>
     <div class="tpackrow"><span>${packed}</span>${I.chev}</div>${st.total ? `<div class="tprog"><div style="width:${Math.round(st.doneCount / st.total * 100)}%"></div></div>` : ''}</a>`);
-  parts.push(tcard('note', 'Notizen', `<textarea class="tnotesview" data-trip="notes" rows="1" placeholder="Notiz hinzufügen …" aria-label="Notizen">${esc(T.notes || '')}</textarea>`));
+  parts.push(tcard('note', 'Notizen', `<textarea class="tnotesview" data-trip="notes" rows="1" placeholder="Notiz hinzufügen …" aria-label="Notizen">${esc(T.notes || '')}</textarea>${notesLinks(T.notes)}`));
   return parts;
 }
 function heroHtml(photo, color, back, backLabel, title, sub, right) {
@@ -1045,7 +1051,7 @@ function vStation(id, sid) {
   parts.push(fileCard('tickets', 'admit', 'Ausflüge &amp; Eintritt', 'Ausflug oder Eintritt hinzufügen'));
   parts.push(tcard('user', 'Kontakte', contactsHtml(id, sid, T)));
   if (!multi) parts.push(...tripCommon(id, m));
-  else parts.push(tcard('note', 'Notizen', `<textarea class="tnotesview" data-st="${sid}" data-trip="notes" rows="1" placeholder="Notiz zu dieser Station …" aria-label="Notizen">${esc(T.notes || '')}</textarea>`)); // eigene Notizen je Station
+  else parts.push(tcard('note', 'Notizen', `<textarea class="tnotesview" data-st="${sid}" data-trip="notes" rows="1" placeholder="Notiz zu dieser Station …" aria-label="Notizen">${esc(T.notes || '')}</textarea>${notesLinks(T.notes)}`)); // eigene Notizen je Station
   if (ed && multi) parts.push(stDelBtn(sid));
   if (!multi) parts.push(`<button class="tlink tadd" data-act="addStation" style="border:0;background:none;padding:4px">${I.plus || '+'} Weitere Station hinzufügen (z. B. Zwischenstopp)</button>`);
   if (T.place && !T.lat && !geoTried.has(id + sid) && connected()) { geoTried.add(id + sid); setTimeout(() => geocode(id, sid, T.place, true), 0); }
@@ -1075,7 +1081,7 @@ function contactsHtml(id, sid, T) {
       ${c.email ? `<a class="tlink" href="mailto:${esc(c.email)}">${I.mail || ''}${esc(c.email)}</a>` : ''}
       ${c.address ? `<a class="tlink" href="https://maps.apple.com/?address=${encodeURIComponent(c.address)}&q=${encodeURIComponent(c.name || c.address)}" target="_blank" rel="noopener">${I.mappin || ''}${esc(c.address)}</a>` : ''}
       ${c.web ? `<a class="tlink" href="${link(c.web)}" target="_blank" rel="noopener">${I.link || ''}Webseite</a>` : ''}
-      ${c.note ? `<div class="cnote">${esc(c.note)}</div>` : ''}</div>`).join('')
+      ${c.note ? `<div class="cnote">${linkify(c.note)}</div>` : ''}</div>`).join('')
     + (ed === -1 ? form(-1) : `<button class="tlink tadd" data-act="cEdit" data-st="${sid}" data-k="-1">${I.plus || '+'} Kontakt hinzufügen</button>
       <label class="tlink filebtn">${I.user || ''}<input type="file" accept=".vcf,text/vcard,text/x-vcard" data-vcf="${id}" data-st="${sid}"> Aus dem Adressbuch importieren (.vcf)</label>`);
 }
@@ -1980,7 +1986,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 79;
+const APP_VERSION = 80;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

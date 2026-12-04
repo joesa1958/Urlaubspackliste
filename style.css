@@ -427,3 +427,5 @@ textarea.tnotesview:focus { background: var(--bg); border-radius: 8px; box-shado
 .tcard .legdocs ~ .legday.first { margin-top: 14px; border-top: 1px solid var(--line); }
 .travelsw { gap: 6px; }
 .travelsw .kindbtn { white-space: nowrap; padding-left: 8px; padding-right: 8px; gap: 5px; flex: 1 1 auto; }
+.tnotelinks { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 4px; }
+.cnote a { color: var(--accent-dark, var(--accent)); text-decoration: underline; word-break: break-all; }
