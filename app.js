@@ -346,6 +346,13 @@ function applyOp(doc, op) {
       if (fr.length) L.date = fr[0]; if (to.length) t.to = to[to.length - 1];
       break;
     }
+    case 'setLeg': { // eine einzelne Fahrt ändern/anlegen/löschen – so gehen gleichzeitige Änderungen an anderen Fahrten nicht verloren
+      const t = L.trip = L.trip || {}, legs = t.legs = t.legs || [], i = legs.findIndex(y => y.id === op.id);
+      if (op.del) { if (i >= 0) legs.splice(i, 1); }
+      else if (op.leg) { if (i >= 0) legs[i] = op.leg; else legs.push(op.leg); }
+      else if (i >= 0 && (!op.if || Object.keys(op.if).every(k => legs[i][k] === op.if[k]))) { Object.assign(legs[i], op.patch); Object.keys(legs[i]).forEach(k => { if (legs[i][k] === '' || legs[i][k] == null) delete legs[i][k]; }); }
+      break;
+    }
     case 'setTrip': { const t = Object.assign({}, L.trip || {}, op.patch); Object.keys(t).forEach(k => { if (t[k] === '' || t[k] == null) delete t[k]; }); if (Object.keys(t).length) L.trip = t; else delete L.trip; break; }
     case 'setIcon': L.icon = op.icon; break;
     case 'setColor': L.color = op.color; break;
@@ -834,6 +841,7 @@ const legSort = a => a.slice().sort((x, y) => ((x.date || '9') + (x.depTime || '
 let legEdit = null; // { id, k } – k = Fahrt-id oder 'neu'
 const LEG_FIELDS = [['date', 'Datum', 'date', ''], ['dep', 'Ab (Ort)', 'text', 'z. B. Berlin-Spandau'], ['depTime', 'Abfahrt', 'time', ''], ['arr', 'An (Ort)', 'text', 'z. B. Hamburg Hbf'], ['arrTime', 'Ankunft', 'time', ''], ['provider', 'Anbieter oder Linie', 'text', 'z. B. FlixTrain, U3, Bus 134'], ['depPlat', 'Gleis/Steig ab', 'text', 'z. B. 3'], ['arrPlat', 'Gleis/Steig an', 'text', 'z. B. 12'], ['city', 'Stadt (für die Verbindungssuche)', 'text', 'z. B. Berlin, Hamburg'], ['booking', 'Buchungsnummer', 'text', ''], ['note', 'Notiz', 'text', 'z. B. Wagen 5, Platz 23']];
 function legsHtml(id) {
+  if (legsOf(id).some(x => x.mode === 'nah' && x.city && ((x.dep && x.depLat == null) || (x.arr && x.arrLat == null)))) setTimeout(() => legGeo(id), 300);
   const legs = legSort(legsOf(id)), ed = legEdit && legEdit.id === id ? legEdit.k : null;
   const f = (x, [k, l, t, ph]) => `<label class="tfield"><span>${l}</span><input type="${t}" data-lf="${k}" value="${esc(x[k] || '')}" placeholder="${ph}" autocomplete="off"></label>`;
   const form = x => `<div class="cform">
@@ -869,7 +877,34 @@ function legsHtml(id) {
 function legSearch(x) {
   if (x.mode !== 'nah' || !x.dep || !x.arr) return '';
   const q = p => encodeURIComponent(x.city && !p.includes(x.city) ? `${p}, ${x.city}` : p);
-  return `<div class="legsearch"><a class="tlink" href="https://maps.apple.com/?saddr=${q(x.dep)}&daddr=${q(x.arr)}&dirflg=r" target="_blank" rel="noopener">${I.route || ''}Verbindung in Apple Karten</a></div>`;
+  const from = x.depLat != null ? `${x.depLat},${x.depLon}` : q(x.dep), to = x.arrLat != null ? `${x.arrLat},${x.arrLon}` : q(x.arr);
+  return `<div class="legsearch"><a class="tlink" href="https://maps.apple.com/?saddr=${from}&daddr=${to}&dirflg=r" target="_blank" rel="noopener">${I.route || ''}Verbindung in Apple Karten</a></div>`;
+}
+/* Haltestellen einmal auf der Karte suchen (OpenStreetMap), damit Apple Karten genau die richtige Stelle bekommt */
+const legGeoBusy = new Set();
+async function legGeoOne(name, city) {
+  const base = name.replace(/\s*\(([^)]*)\)\s*/g, ' ').trim(), paren = (name.match(/\(([^)]*)\)/) || [])[1] || '', bare = base.replace(/^(S\+U|U\+S|U|S)\s+/, '');
+  const tries = [...new Set([[name, city], [base, paren, city], [bare, paren, city], [bare, city]].map(a => a.filter(Boolean).join(', ')))];
+  for (const t of tries) {
+    try {
+      const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de&accept-language=de&q=' + encodeURIComponent(t));
+      const j = await r.json(); if (j && j[0]) return [+(+j[0].lat).toFixed(5), +(+j[0].lon).toFixed(5)];
+    } catch (e) { return null; }
+    await new Promise(res => setTimeout(res, 1100)); // höchstens eine Anfrage pro Sekunde
+  }
+  return null;
+}
+async function legGeo(id) {
+  if (legGeoBusy.has(id) || !navigator.onLine) return; legGeoBusy.add(id);
+  try {
+    for (const x of legsOf(id)) {
+      if (x.mode !== 'nah' || !x.city) continue;
+      const patch = {};
+      if (x.dep && x.depLat == null) { const g = await legGeoOne(x.dep, x.city); if (g) [patch.depLat, patch.depLon] = g; }
+      if (x.arr && x.arrLat == null) { const g = await legGeoOne(x.arr, x.city); if (g) [patch.arrLat, patch.arrLon] = g; }
+      if (Object.keys(patch).length) commit({ t: 'setLeg', l: id, id: x.id, patch, if: { dep: x.dep, arr: x.arr } });
+    }
+  } finally { setTimeout(() => legGeoBusy.delete(id), 60000); }
 }
 async function addLegFiles(id, lid, files) {
   for (const f0 of files) {
@@ -878,8 +913,8 @@ async function addLegFiles(id, lid, files) {
       toast(`„${f.name}“ wird abgelegt …`);
       const safe = f.name.normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').replace(/[. ]+$/, '') || 'Datei';
       const m = await dbxPutFile(`/reisen/${id}/${safe}`, f);
-      const legs = legsOf(id).map(x => x.id === lid ? { ...x, files: [...(x.files || []), { name: m.name, path: m.path_display || m.path_lower, size: m.size }] } : x);
-      commit({ t: 'setTrip', l: id, patch: { legs } }); toast(`„${m.name}“ gespeichert`);
+      const x = legsOf(id).find(y => y.id === lid); if (!x) continue;
+      commit({ t: 'setLeg', l: id, id: lid, patch: { files: [...(x.files || []), { name: m.name, path: m.path_display || m.path_lower, size: m.size }] } }); toast(`„${m.name}“ gespeichert`);
     } catch (e) { toast(`„${f0.name}“: ${e.message || 'Ablegen fehlgeschlagen'}`); }
   }
 }
@@ -1626,16 +1661,16 @@ document.addEventListener('click', e => {
       if (!x.date && !x.dep && !x.arr) { toast('Bitte mindestens Datum oder Ort eintragen'); break; }
       const legs = legsOf(id), old = legs.find(y => y.id === el.dataset.leg);
       const nx = { ...x, id: old ? old.id : 'f-' + uid() }; if (old && old.files) nx.files = old.files;
-      legEdit = null; commit({ t: 'setTrip', l: id, patch: { legs: old ? legs.map(y => y.id === old.id ? nx : y) : [...legs, nx] } }); toast('Fahrt gespeichert'); break;
+      legEdit = null; commit({ t: 'setLeg', l: id, id: nx.id, leg: nx }); toast('Fahrt gespeichert'); break;
     }
     case 'legDel': {
       if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = 'Wirklich löschen?'; break; }
-      legEdit = null; commit({ t: 'setTrip', l: id, patch: { legs: legsOf(id).filter(y => y.id !== el.dataset.leg) } }); toast('Fahrt gelöscht'); break;
+      legEdit = null; commit({ t: 'setLeg', l: id, id: el.dataset.leg, del: true }); toast('Fahrt gelöscht'); break;
     }
     case 'legFileOpen': { const x = legsOf(id).find(y => y.id === el.dataset.leg), d = x && (x.files || [])[+el.dataset.k]; if (d) openTripDoc(id, d.path); break; }
     case 'legFileDel': { // nur aus der Fahrt nehmen; die Datei bleibt in der Dropbox (kann an einer anderen Fahrt hängen)
-      const legs = legsOf(id).map(y => y.id === el.dataset.leg ? { ...y, files: (y.files || []).filter((_, n) => n !== +el.dataset.k) } : y);
-      legs.forEach(y => { if (y.files && !y.files.length) delete y.files; }); commit({ t: 'setTrip', l: id, patch: { legs } }); break;
+      const y = legsOf(id).find(z => z.id === el.dataset.leg); if (!y) break; const files = (y.files || []).filter((_, n) => n !== +el.dataset.k);
+      commit({ t: 'setLeg', l: id, id: y.id, patch: { files: files.length ? files : '' } }); break;
     }
     case 'cSave': {
       const box = el.closest('.cform'), c = {}; box.querySelectorAll('[data-cf]').forEach(i => { const v = i.value.trim(); if (v) c[i.dataset.cf] = v; });
@@ -1869,7 +1904,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 57;
+const APP_VERSION = 58;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
