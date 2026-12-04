@@ -869,7 +869,7 @@ function legStation(id, x) {
 const stLegs = (id, sid) => legsOf(id).filter(x => legStation(id, x) === sid);
 const legsCard = (id, sid, docs = '') => { const S = stationsOf(id), last = S[S.length - 1].id === sid;
   const back = last || new Set(stLegs(id, sid).map(x => x.date)).size > 1; // Rückfahrt gehört dazu (z. B. Fähre zurück)
-  return tcard('train', S.length > 1 && !back ? 'Anreise' : 'Anreise &amp; Rückreise', travelSwitch(id, sid) + legsHtml(id, sid) + docs); };
+  return tcard('train', S.length > 1 && !back ? 'Anreise' : 'Anreise &amp; Rückreise', travelSwitch(id, sid) + (docs ? `<div class="legday">${back ? 'Tickets für Hin- und Rückfahrt' : 'Tickets'}</div>${docs}` : '') + legsHtml(id, sid)); };
 /* Schalter je Station: Anreise mit dem Auto oder mit Bahn & Bus (Station.travel, sonst Reise.travel; ohne Angabe 'oev', wenn Fahrten da sind) */
 const travelOf = (id, sid) => (stationsOf(id).find(y => y.id === sid) || {}).travel || ((view.lists[id] || {}).trip || {}).travel || (stLegs(id, sid).length ? 'oev' : '');
 function travelSwitch(id, sid) {
@@ -924,7 +924,7 @@ function legsHtml(id, sid) {
       ${x.note ? `<div class="cnote">${esc(x.note)}</div>` : ''}
       ${x.mode === 'faehre' ? '' : legSearch(x)}
       ${(x.files || []).map((d, n) => `<div class="tdoc"><button class="tdocopen" data-act="legFileOpen" data-leg="${x.id}" data-k="${n}">${I.file || ''}<span>${esc(d.name)}</span></button></div>`).join('')}
-      ${x.mode === 'nah' || x.mode === 'fuss' ? '' : `<label class="tlink filebtn"><input type="file" multiple data-legfile="${id}" data-leg="${x.id}">${I.plus || '+'} Datei anhängen (z. B. Boarding-Pass)</label>`}</div>`); }).join('')
+      ${x.mode === 'nah' || x.mode === 'fuss' || x.mode === 'faehre' ? '' : `<label class="tlink filebtn"><input type="file" multiple data-legfile="${id}" data-leg="${x.id}">${I.plus || '+'} Datei anhängen (z. B. Boarding-Pass)</label>`}</div>`); }).join('')
     + (ed === 'neu' ? form({}) : `<button class="tlink tadd" data-act="legEdit" data-leg="neu">${I.plus || '+'} ${auto ? 'Fähre hinzufügen' : 'Fahrt hinzufügen'}</button>`); // beim Auto: Fähre mit Start, Ziel, Datum, Abfahrt
 }
 /* Verbindung in Apple Karten öffnen (Start und Ziel vorbelegt, Verkehrsmittel: öffentlich).
@@ -1980,7 +1980,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 77;
+const APP_VERSION = 78;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
