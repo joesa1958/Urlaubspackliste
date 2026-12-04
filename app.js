@@ -33,6 +33,7 @@ const I = {
   file: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h7.5l4 4v13h-11.5zM13.5 3.5V8h4.5M9.5 12.5h5M9.5 16h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   mappin: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   train: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10a2.5 2.5 0 0 1 2.5 2.5v9a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3V6A2.5 2.5 0 0 1 7 3.5zM4.5 11h15M8.5 15h.01M15.5 15h.01M8 18l-2 3M16 18l2 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  walk: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 5.5a1.75 1.75 0 1 0 0-3.5 1.75 1.75 0 0 0 0 3.5zM10 21l2-6.5 2.5 2.5v4M9 11.5l1.5-3.5 3 1 2 3.5 2.5 1M10.5 8 7 10v3.5M12 14.5l1.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   metro: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 16.5V8l4 5 4-5v8.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   bus: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12A2.5 2.5 0 0 1 20.5 6v11.5h-17V6A2.5 2.5 0 0 1 6 3.5zM3.5 12h17M3.5 7.5h17M7.5 17.5V20M16.5 17.5V20M7.5 14.8h.01M16.5 14.8h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   admit: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8V6.5h17V8a2 2 0 0 0 0 4v0a2 2 0 0 0 0 4v1.5h-17V16a2 2 0 0 0 0-4 2 2 0 0 0 0-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 8.6l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="currentColor"/></svg>',
@@ -833,7 +834,7 @@ const nights = x => { const a = dParts(x.from), b = dParts(x.to); if (!a || !b) 
 const legsCard = id => tcard('train', 'Anreise &amp; Rückreise', legsHtml(id)); // steht ganz oben: so beginnt die Reise
 const tcard = (icon, title, body, extra = '') => `<section class="tcard ${extra}"><div class="tch">${I[icon] || ''}<span>${title}</span></div>${body}</section>`;
 /* Anreise & Rückreise: Fahrten der ganzen Reise (Zug, Flug, Fähre, Bus …) in L.trip.legs */
-const LEG_MODES = [['zug', 'Zug', 'train'], ['nah', 'Nahverkehr', 'metro'], ['flug', 'Flug', 'plane'], ['faehre', 'Fähre', 'boat'], ['bus', 'Fernbus', 'bus'], ['auto', 'Auto', 'van'], ['sonst', 'Sonstiges', 'route']];
+const LEG_MODES = [['zug', 'Zug', 'train'], ['nah', 'Nahverkehr', 'metro'], ['fuss', 'Zu Fuß', 'walk'], ['flug', 'Flug', 'plane'], ['faehre', 'Fähre', 'boat'], ['bus', 'Fernbus', 'bus'], ['auto', 'Auto', 'van'], ['sonst', 'Sonstiges', 'route']];
 const legMode = k => LEG_MODES.find(x => x[0] === k) || LEG_MODES[0];
 const WD = ['So.', 'Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.'];
 const legDate = iso => { const p = dParts(iso); if (!p) return ''; const d = new Date(p[0], p[1] - 1, p[2]); return `${WD[d.getDay()]} ${d.getDate()}. ${MONTHS[d.getMonth()]}`; };
@@ -870,7 +871,7 @@ function legsHtml(id) {
       ${x.note ? `<div class="cnote">${esc(x.note)}</div>` : ''}
       ${legSearch(x)}
       ${(x.files || []).map((d, n) => `<div class="tdoc"><button class="tdocopen" data-act="legFileOpen" data-leg="${x.id}" data-k="${n}">${I.file || ''}<span>${esc(d.name)}</span></button></div>`).join('')}
-      ${x.mode === 'nah' ? '' : `<label class="tlink filebtn"><input type="file" multiple data-legfile="${id}" data-leg="${x.id}">${I.plus || '+'} Datei anhängen (z. B. Boarding-Pass)</label>`}</div>`); }).join('')
+      ${x.mode === 'nah' || x.mode === 'fuss' ? '' : `<label class="tlink filebtn"><input type="file" multiple data-legfile="${id}" data-leg="${x.id}">${I.plus || '+'} Datei anhängen (z. B. Boarding-Pass)</label>`}</div>`); }).join('')
     + (ed === 'neu' ? form({}) : `<button class="tlink tadd" data-act="legEdit" data-leg="neu">${I.plus || '+'} Fahrt hinzufügen</button>`);
 }
 /* Verbindung in Apple Karten öffnen (Start und Ziel vorbelegt, Verkehrsmittel: öffentlich).
@@ -879,7 +880,7 @@ function legSearch(x) {
   if (!x.dep || !x.arr) return '';
   const q = p => encodeURIComponent(x.city && !p.includes(x.city) ? `${p}, ${x.city}` : p);
   const from = x.depLat != null ? `${x.depLat},${x.depLon}` : q(x.dep), to = x.arrLat != null ? `${x.arrLat},${x.arrLon}` : q(x.arr);
-  return `<div class="legsearch"><a class="tlink" href="https://maps.apple.com/?saddr=${from}&daddr=${to}&dirflg=r" target="_blank" rel="noopener">${I.route || ''}Verbindung in Apple Karten</a></div>`;
+  return `<div class="legsearch"><a class="tlink" href="https://maps.apple.com/?saddr=${from}&daddr=${to}&dirflg=${x.mode === 'fuss' ? 'w' : 'r'}" target="_blank" rel="noopener">${I.route || ''}${x.mode === 'fuss' ? 'Fußweg' : 'Verbindung'} in Apple Karten</a></div>`;
 }
 /* Haltestellen einmal auf der Karte suchen (OpenStreetMap), damit Apple Karten genau die richtige Stelle bekommt */
 const legGeoBusy = new Set();
@@ -1905,7 +1906,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 61;
+const APP_VERSION = 62;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
