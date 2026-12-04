@@ -417,7 +417,8 @@ textarea.tnotesview:focus { background: var(--bg); border-radius: 8px; box-shado
 .tren { gap: 8px; align-items: center; }
 .tren input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line, #ccc); border-radius: 8px; }
 .tdoc.edit { flex-wrap: wrap; row-gap: 0; }
-.tdoc.edit .tdocopen { flex: 1 1 100%; }
+.tdoc.edit .tdocopen { flex: 1 1 0; min-width: 0; }
+.tdoc.edit .iconbtn.small { flex: none; }
 .tdoc.edit .tdocopen span { white-space: normal; overflow: visible; text-overflow: clip; word-break: break-word; }
-.tdocacts { flex: 1 1 100%; display: flex; justify-content: flex-end; gap: 16px; padding: 0 0 8px; }
+.tdocacts { flex: 1 1 100%; display: flex; justify-content: flex-start; gap: 16px; padding: 0 0 8px 28px; }
 .tdocacts .textbtn, .tdocacts .smallbtn { white-space: nowrap; }
