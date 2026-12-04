@@ -1021,6 +1021,7 @@ function vStation(id, sid) {
   parts.push(fileCard('tickets', 'admit', 'Ausflüge &amp; Eintritt', 'Ausflug oder Eintritt hinzufügen'));
   parts.push(tcard('user', 'Kontakte', contactsHtml(id, sid, T)));
   if (!multi) parts.push(...tripCommon(id, m));
+  else parts.push(tcard('note', 'Notizen', `<textarea class="tnotesview" data-st="${sid}" data-trip="notes" rows="1" placeholder="Notiz zu dieser Station …" aria-label="Notizen">${esc(T.notes || '')}</textarea>`)); // eigene Notizen je Station
   if (ed && multi) parts.push(stDelBtn(sid));
   if (!multi) parts.push(`<button class="tlink tadd" data-act="addStation" style="border:0;background:none;padding:4px">${I.plus || '+'} Weitere Station hinzufügen (z. B. Zwischenstopp)</button>`);
   if (T.place && !T.lat && !geoTried.has(id + sid) && connected()) { geoTried.add(id + sid); setTimeout(() => geocode(id, sid, T.place, true), 0); }
@@ -1951,7 +1952,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 69;
+const APP_VERSION = 70;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
