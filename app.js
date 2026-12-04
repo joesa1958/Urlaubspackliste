@@ -862,7 +862,7 @@ function vStation(id, sid) {
   const fileCard = (fld, icon, title, addLabel) => tcard(icon, title, (T[fld] || []).map((d, k) => `<div class="tdoc"><button class="tdocopen" data-act="docOpen" data-f="${fld}" data-st="${sid}" data-k="${k}">${I.file || ''}<span>${esc(d.name)}</span></button>${ed && fld === 'docs' && /\.pdf$/i.test(d.name) ? `<button class="textbtn" data-act="docFill" data-st="${sid}" data-k="${k}">Daten übernehmen</button>` : ''}${ed ? (docDel === fld + ':' + k ? `<button class="smallbtn" data-act="docDelYes" data-f="${fld}" data-st="${sid}" data-k="${k}">Wirklich löschen</button>` : `<button class="textbtn" data-act="docDel" data-f="${fld}" data-k="${k}">Löschen</button>`) : ''}</div>`).join('')
     + `<label class="tlink filebtn"><input type="file" multiple accept="application/pdf,image/*,.pdf,.doc,.docx,.txt,.pkpass" data-docs="${id}" data-f="${fld}" data-st="${sid}">${I.plus || '+'} ${addLabel}</label>`);
   parts.push(fileCard('docs', 'file', 'Reiseunterlagen', 'Unterlage hinzufügen'));
-  parts.push(fileCard('tickets', 'admit', 'Eintrittskarten', 'Eintrittskarte hinzufügen'));
+  parts.push(fileCard('tickets', 'admit', 'Ausflüge &amp; Eintritt', 'Ausflug oder Eintritt hinzufügen'));
   parts.push(tcard('user', 'Kontakte', contactsHtml(id, sid, T)));
   if (!multi) parts.push(...tripCommon(id, m));
   if (ed && multi) parts.push(stDelBtn(sid));
@@ -1744,7 +1744,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 47;
+const APP_VERSION = 48;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
