@@ -990,7 +990,8 @@ async function addLegFiles(id, lid, files) {
     } catch (e) { toast(`„${f0.name}“: ${e.message || 'Ablegen fehlgeschlagen'}`); }
   }
 }
-function tripCommon(id, m) {
+const tripNotes = T => tcard('note', 'Notizen', `<textarea class="tnotesview" data-trip="notes" rows="1" placeholder="Notiz hinzufügen …" aria-label="Notizen">${esc(T.notes || '')}</textarea>`);
+function tripCommon(id, m, notes = true) {
   // Termine, Packliste und Notizen gelten für die ganze Reise
   const L = view.lists[id], T = L.trip || {}, st = runState(id), items = allItems(L), parts = [];
   const dues = items.filter(it => it.due).sort((a, b) => (a.dueDone ? 1 : 0) - (b.dueDone ? 1 : 0) || (a.due < b.due ? -1 : 1));
@@ -998,7 +999,7 @@ function tripCommon(id, m) {
   const packed = st.total ? `${st.doneCount} von ${st.total} erledigt` : items.length ? 'noch nichts ausgewählt' : 'noch leer';
   parts.push(`<a class="tcard tpack" href="#/liste/${id}" data-act="openList" data-l="${id}"><div class="tch">${I.suitcase}<span>Packliste</span></div>
     <div class="tpackrow"><span>${packed}</span>${I.chev}</div>${st.total ? `<div class="tprog"><div style="width:${Math.round(st.doneCount / st.total * 100)}%"></div></div>` : ''}</a>`);
-  parts.push(tcard('note', 'Notizen', `<textarea class="tnotesview" data-trip="notes" rows="1" placeholder="Notiz hinzufügen …" aria-label="Notizen">${esc(T.notes || '')}</textarea>`));
+  if (notes) parts.push(tripNotes(T));
   return parts;
 }
 function heroHtml(photo, color, back, backLabel, title, sub, right) {
@@ -1059,11 +1060,13 @@ function vStation(id, sid) {
        ${T.phone ? `<a class="tlink" href="tel:${esc(T.phone.replace(/[^\d+]/g, ''))}">${I.phone || ''}${esc(T.phone)} anrufen</a>` : ''}
        ${T.email ? `<a class="tlink" href="mailto:${esc(T.email)}">${I.mail || ''}${esc(T.email)}</a>` : ''}`));
   parts.push(fileCard('docs', 'file', 'Reiseunterlagen', 'Unterlage hinzufügen'));
+  // Notizen direkt nach den Reiseunterlagen (bei einer Station: Notizen der Reise, sonst eigene je Station)
+  if (!multi) parts.push(tripNotes(L.trip || {}));
+  else parts.push(tcard('note', 'Notizen', `<textarea class="tnotesview" data-st="${sid}" data-trip="notes" rows="1" placeholder="Notiz zu dieser Station …" aria-label="Notizen">${esc(T.notes || '')}</textarea>`)); // eigene Notizen je Station
   parts.push(fileCard('tickets', 'admit', 'Ausflüge &amp; Eintritt', 'Ausflug oder Eintritt hinzufügen'));
   parts.push(tcard('link', 'Links', linksHtml(sid, T)));
   parts.push(tcard('user', 'Kontakte', contactsHtml(id, sid, T)));
-  if (!multi) parts.push(...tripCommon(id, m));
-  else parts.push(tcard('note', 'Notizen', `<textarea class="tnotesview" data-st="${sid}" data-trip="notes" rows="1" placeholder="Notiz zu dieser Station …" aria-label="Notizen">${esc(T.notes || '')}</textarea>`)); // eigene Notizen je Station
+  if (!multi) parts.push(...tripCommon(id, m, false));
   if (ed && multi) parts.push(stDelBtn(sid));
   if (!multi) parts.push(`<button class="tlink tadd" data-act="addStation" style="border:0;background:none;padding:4px">${I.plus || '+'} Weitere Station hinzufügen (z. B. Zwischenstopp)</button>`);
   if (T.place && !T.lat && !geoTried.has(id + sid) && connected()) { geoTried.add(id + sid); setTimeout(() => geocode(id, sid, T.place, true), 0); }
@@ -2008,7 +2011,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 81;
+const APP_VERSION = 82;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
