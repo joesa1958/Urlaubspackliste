@@ -1188,8 +1188,8 @@ function vHome() {
       if (st.started && st.rest.length) stat = `${st.doneCount} von ${st.total} eingepackt`;
       else if (L.lastDone && items.length) stat = `zuletzt gepackt: ${fmtDate(L.lastDone)}`;
       const trip = auto || listIsTrip(gr, l.id);
-      if (isEvent(l.id)) { const T0 = stationsOf(l.id)[0] || {}, city = ((T0.place || '').match(/\d{5}\s+([^,]+)/) || [])[1], n = (T0.docs || []).length;
-        stat = [T0.start ? T0.start + ' Uhr' : '', city || T0.host || '', n ? `${n} Ticket${n === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ') || 'noch ohne Angaben'; }
+      if (isEvent(l.id)) { const T0 = stationsOf(l.id)[0] || {}, city = ((T0.place || '').match(/\d{5}\s+([^,]+)/) || [])[1], n = (T0.docs || []).length, np = (T0.seats || '').split('\n').filter(x => x.trim()).length; // mehrere Zeilen = mehrere Plätze
+        stat = [T0.start ? T0.start + ' Uhr' : '', city || T0.host || '', np ? `${np} ${np === 1 ? "Platz" : "Plätze"}` : n ? `${n} Ticket${n === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ') || 'noch ohne Angaben'; }
       else if (trip && L.date && L.trip && L.trip.to) { const S = stationsOf(l.id); stat = `${rangeText(L.date, L.trip.to)} · ${S.length > 1 ? S.map(x => x.name || 'Station').join(' → ') : stat}`; }
       const thumb = trip ? tripPhoto(l.id) : '', cat = catLabel(gr);
       return `<a class="row" href="#/${trip ? 'reise' : 'liste'}/${l.id}" ${trip ? '' : `data-act="openList" data-l="${l.id}"`}>
@@ -1208,7 +1208,7 @@ function vHome() {
     + view.groups.filter(isArchive).map(gr => sec(gr.name, gr.lists.map(id => row(gr, id)).join(''), 'archive named')).join('');
   return `<div class="screen">
     <header class="hero"><img src="hero.jpg" alt=""><div class="inner">
-      <div class="bar"><span class="name">${I.suitcase}Unser Urlaub</span><div class="icons">${refreshBtn()}<a class="iconbtn" href="#/listen" aria-label="Übersicht bearbeiten">${I.edit}</a></div></div>
+      <div class="bar"><span class="name"><span class="appicon" aria-hidden="true"></span>Unterwegs</span><div class="icons">${refreshBtn()}<a class="iconbtn" href="#/listen" aria-label="Übersicht bearbeiten">${I.edit}</a></div></div>
       <h1>Reisen &amp; Events</h1></div></header>
     <main class="content">${groups}</main>
     <a class="foot" href="#/einstellungen" data-status></a>
@@ -2103,7 +2103,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 97;
+const APP_VERSION = 98;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
