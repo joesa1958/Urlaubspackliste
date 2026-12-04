@@ -1073,7 +1073,7 @@ function vStation(id, sid) {
   const parts = [];
   const fillBtn = `<button class="fillbtn" data-act="notesFill" data-st="${sid}">${I.note || ''} Aus Notizen übernehmen</button><p class="hint" style="margin:-4px 0 12px">${(L.trip || {}).notes ? `Füllt leere Felder aus den Notizen${multi ? ' der Reise' : ''}. Abweichungen werden nachgefragt.` : `Erst Text (z. B. aus der Buchungsmail) in die Notizen${multi ? ' der Reise' : ''} einfügen.`}</p>`;
   if (ed) parts.push(`<div class="fillwrap">${fillBtn}</div>`);
-  if (ed) parts.push(tcard('camera', 'Titelbild', `<label class="tlink filebtn"><input type="file" accept="image/*" data-photo="${id}" data-st="${sid}">${I.camera || ''}${T.photo ? 'Anderes Foto wählen' : 'Foto wählen'}</label>${T.photo ? `<button class="textbtn" data-act="photoDel" data-st="${sid}">Foto entfernen</button>` : ''}`));
+  if (ed) parts.push(tcard('camera', 'Titelbild', `<label class="tlink filebtn"><input type="file" accept="image/*" data-photo="${id}" data-st="${sid}">${I.camera || ''}${T.photo ? 'Anderes Foto wählen' : 'Foto wählen'}</label><button class="tlink" data-act="photoPaste" data-st="${sid}">${I.file || ''}Kopiertes Bild einfügen</button>${T.photo ? `<button class="textbtn" data-act="photoDel" data-st="${sid}">Foto entfernen</button>` : ''}`));
   if (ed && multi) parts.push(tcard('mappin', 'Station', inp('name', 'Name der Station', 'text', 'z. B. Hamburg') + `<button class="kindbtn ${main && main.id === sid ? 'task' : ''}" data-act="mainStation" data-st="${sid}">★ Hauptstation${main && main.id === sid ? '' : ' machen'}</button>`));
   if (ed && ev) parts.push(tcard('cal', 'Termin', `<label class="tfield"><span>Datum</span><input type="date" data-st="${sid}" data-trip="from" value="${esc(T.from || '')}"></label><div class="trow2">${inp('start', 'Beginn', 'time')}${inp('entry', 'Einlass', 'time')}</div>`));
   const tlines = rows => rows.filter(x => x[1]).map(([k, v]) => `<div class="tline">${k} ${String(v).includes('\n') ? `<b class="tmulti">${esc(v).replace(/\n/g, '<br>')}</b>` : `<b>${esc(v)}</b>`}</div>`).join('');
@@ -1332,6 +1332,17 @@ function evIcs(id) {
     `UID:${id}-${T.from}@joesa1958.github.io`, `DTSTAMP:${stamp}`, ...when, `SUMMARY:${e(name)}`,
     ...(T.place || T.host ? [`LOCATION:${e([T.host, T.place].filter(Boolean).join(', '))}`] : []), ...(info ? [`DESCRIPTION:${e(info)}`] : []),
     'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${e(name)}`, `TRIGGER:${tm ? '-PT2H' : '-PT15H'}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+}
+/* Titelbild aus der Zwischenablage (z. B. in der Mail kopiertes Plakat); das iPhone fragt mit „Einsetzen“ nach */
+async function pastePhoto(id, sid) {
+  if (!navigator.clipboard || !navigator.clipboard.read) { toast('Einfügen geht in diesem Browser nicht – bitte „Foto wählen“ nutzen'); return; }
+  try {
+    for (const item of await navigator.clipboard.read()) {
+      const type = item.types.find(t => t.startsWith('image/'));
+      if (type) { const blob = await item.getType(type); setTripPhoto(id, sid, new File([blob], 'titelbild.' + (type.split('/')[1] || 'png').replace('jpeg', 'jpg'), { type })); return; }
+    }
+    toast('In der Zwischenablage ist kein Bild – erst ein Bild kopieren');
+  } catch (e) { toast('Kein Bild eingefügt'); }
 }
 async function calOpen(ics, title, share) {
   const name = (title.replace(/[^\wÄÖÜäöüß -]+/g, '').trim() || 'Termin') + '.ics';
@@ -1778,6 +1789,7 @@ document.addEventListener('click', e => {
       ov.addEventListener('click', ev => { if (ev.target === ov || ev.target.closest('[data-close]')) { ev.stopPropagation(); ov.remove(); } });
       document.body.appendChild(ov); break;
     }
+    case 'photoPaste': pastePhoto(id, el.dataset.st); break;
     case 'evCal': if (stationsOf(id)[0] && stationsOf(id)[0].from) calOpen(evIcs(id), meta(id).name); else toast('Bitte zuerst das Datum eintragen'); break;
     case 'calAdd': case 'calShare': { const r = route(), f = findItem(view.lists[r.id], el.dataset.i); if (f) calAdd(f.item, meta(r.id).name, act === 'calShare'); break; }
     case 'tripEdit': { const k = id + ':' + el.dataset.st; tripEdit = tripEdit === k ? null : k; docDel = null; stDel = null; render(); break; }
@@ -2079,7 +2091,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 89;
+const APP_VERSION = 90;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
