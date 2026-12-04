@@ -1191,7 +1191,9 @@ function vHome() {
       if (isEvent(l.id)) { const T0 = stationsOf(l.id)[0] || {}, city0 = ((T0.place || '').match(/\d{5}\s+([^,]+)/) || [])[1] || '';
         const city = city0 === city0.toUpperCase() ? city0.toLowerCase().replace(/(^|[\s-])\S/g, c => c.toUpperCase()) : city0; // BERLIN → Berlin
         stat = [T0.start ? T0.start + ' Uhr' : '', [T0.host, city].filter(Boolean).join(', ')].filter(Boolean).join(' · ') || 'noch ohne Angaben'; }
-      else if (trip && L.date && L.trip && L.trip.to) { const S = stationsOf(l.id); stat = `${rangeText(L.date, L.trip.to)} · ${S.length > 1 ? S.map(x => x.name || 'Station').join(' → ') : stat}`; }
+      else if (trip) { const S = stationsOf(l.id), T0 = S[0] || {}, c0 = ((T0.place || '').match(/\d{5}\s+([^,]+)/) || [])[1] || '', city = c0 === c0.toUpperCase() ? c0.toLowerCase().replace(/(^|[\s-])\S/g, c => c.toUpperCase()) : c0;
+        const where = S.length > 1 ? S.map(x => x.name || 'Station').join(' → ') : [T0.host, city !== l.name ? city : ''].filter(Boolean).join(', '); // Ort statt Packpunkte
+        stat = [L.date && L.trip && L.trip.to ? rangeText(L.date, L.trip.to) : '', where].filter(Boolean).join(' · ') || (L.date ? '' : 'noch ohne Datum'); }
       const thumb = trip ? tripPhoto(l.id) : '', cat = catLabel(gr);
       return `<a class="row" href="#/${trip ? 'reise' : 'liste'}/${l.id}" ${trip ? '' : `data-act="openList" data-l="${l.id}"`}>
         ${thumb ? `<span class="listicon thumb"><img src="${thumb}" alt=""></span>` : listIcon(l.icon, l.color)}
@@ -2104,7 +2106,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 99;
+const APP_VERSION = 100;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
