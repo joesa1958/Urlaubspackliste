@@ -1074,22 +1074,22 @@ function vStation(id, sid) {
   // leere Abschnitte nur andeuten: schmale Zeile, Antippen klappt sie auf
   // leere Abschnitte sammeln sich als kurze Liste am Ende; mit Inhalt stehen sie an ihrem festen Platz
   const tail = [], tailOpen = [];
-  const fold = (empty, key, icon, title, html) => { if (!empty || ed) return html;
+  const fold = (empty, key, icon, title, html) => { if (!empty) return html; // auch beim Bearbeiten: leere Abschnitte nur als Zeile am Ende
     if (openCards.has(id + ':' + sid + ':' + key)) tailOpen.push(html);
     else tail.push(`<button class="tfold" data-act="cardOpen" data-k="${id}:${sid}:${key}">${I[icon] || ''}<span>${title}</span><b>+</b></button>`);
     return ''; };
   const parts = [];
   const fillBtn = `<button class="fillbtn" data-act="notesFill" data-st="${sid}">${I.note || ''} Aus Notizen übernehmen</button><p class="hint" style="margin:-4px 0 12px">${(L.trip || {}).notes ? `Füllt leere Felder aus den Notizen${multi ? ' der Reise' : ''}. Abweichungen werden nachgefragt.` : `Erst Text (z. B. aus der Buchungsmail) in die Notizen${multi ? ' der Reise' : ''} einfügen.`}</p>`;
   if (ed) parts.push(`<div class="fillwrap">${fillBtn}</div>`);
-  if (ed) parts.push(tcard('camera', 'Titelbild', `<label class="tlink filebtn"><input type="file" accept="image/*" data-photo="${id}" data-st="${sid}">${I.camera || ''}${T.photo ? 'Anderes Foto wählen' : 'Foto wählen'}</label><button class="tlink" data-act="photoPaste" data-st="${sid}">${I.file || ''}Kopiertes Bild einfügen</button>${T.photo ? `<button class="textbtn" data-act="photoDel" data-st="${sid}">Foto entfernen</button>` : ''}`));
+  if (ed) parts.push(tcard('camera', 'Titelbild', `<label class="tlink filebtn"><input type="file" accept="image/*" data-photo="${id}" data-st="${sid}">${I.camera || ''}${T.photo ? 'Anderes Foto wählen' : 'Foto wählen'}</label><button class="tlink" data-act="photoPaste" data-st="${sid}" style="border:0;background:none;padding:0;font-family:inherit">${I.file || ''}Kopiertes Bild einfügen</button>${T.photo ? `<button class="textbtn" data-act="photoDel" data-st="${sid}">Foto entfernen</button>` : ''}`));
   if (ed && multi) parts.push(tcard('mappin', 'Station', inp('name', 'Name der Station', 'text', 'z. B. Hamburg') + `<button class="kindbtn ${main && main.id === sid ? 'task' : ''}" data-act="mainStation" data-st="${sid}">★ Hauptstation${main && main.id === sid ? '' : ' machen'}</button>`));
   if (ed && ev) parts.push(tcard('cal', 'Termin', `<label class="tfield"><span>Datum</span><input type="date" data-st="${sid}" data-trip="from" value="${esc(T.from || '')}"></label><div class="trow2">${inp('start', 'Beginn', 'time')}${inp('entry', 'Einlass', 'time')}</div>`));
   const tlines = rows => rows.filter(x => x[1]).map(([k, v]) => `<div class="tline">${k} ${String(v).includes('\n') ? `<b class="tmulti">${esc(v).replace(/\n/g, '<br>')}</b>` : `<b>${esc(v)}</b>`}</div>`).join('');
   if (!ed && ev) parts.push(fold(!T.from && !T.start && !T.entry, 'termin', 'cal', 'Termin', tcard('cal', 'Termin', tlines([['Beginn', T.start && T.start + ' Uhr'], ['Einlass', T.entry && T.entry + ' Uhr']]) + (T.from ? `<span class="calrow"><button class="callink" data-act="evCal">${I.cal || ''}In den Kalender</button></span>` : ''))));
   if (ed && !ev) parts.push(tcard('cal', 'Zeitraum', `<div class="trow2"><label class="tfield"><span>${multi ? 'Anreise' : 'Abreise'}</span><input type="date" data-st="${sid}" data-trip="from" value="${esc(T.from || '')}"></label><label class="tfield"><span>${multi ? 'Abreise' : 'Rückkehr'}</span><input type="date" data-st="${sid}" data-trip="to" value="${esc(T.to || '')}"></label></div>`));
   // Zieladresse: wohin es geht – Privatadresse (z. B. Familie) oder Unterkunft
-  parts.push(fold(!T.place && !T.host, 'ort', 'mappin', 'Ort', tcard('mappin', 'Ort', ed ? inp('host', ev ? 'Veranstaltungsort' : 'Bei wem / Unterkunft', 'text', ev ? 'z. B. Philharmonie' : 'z. B. bei Familie Muster, Hotel …') + `<label class="tfield"><span>Adresse</span><textarea rows="2" class="tarea" data-st="${sid}" data-trip="place" placeholder="Straße Hausnummer, PLZ Ort" enterkeyhint="done">${esc(T.place || '')}</textarea></label>`
-    : T.place ? `${map}${!T.lat ? `<button class="textbtn" data-act="geoRetry" data-st="${sid}" style="padding-left:0">Karte suchen</button>` : ''}${T.host ? `<div class="thost">${esc(T.host)}</div>` : ''}<div class="tplace">${esc(T.place)}</div><a class="tlink" href="${apple}" target="_blank" rel="noopener">${I.mappin || ''}In Apple Karten</a>${ev ? `<a class="tlink" href="https://maps.apple.com/?daddr=${T.lat != null ? `${T.lat},${T.lon}` : encodeURIComponent(T.place)}" target="_blank" rel="noopener">${I.route || ''}Route in Apple Karten</a>` : ''}`
+  parts.push(fold(!T.place && !T.host, 'ort', 'mappin', 'Ort', tcard('mappin', 'Ort', ed ? map + inp('host', ev ? 'Veranstaltungsort' : 'Bei wem / Unterkunft', 'text', ev ? 'z. B. Philharmonie' : 'z. B. bei Familie Muster, Hotel …') + `<label class="tfield"><span>Adresse</span><textarea rows="2" class="tarea" data-st="${sid}" data-trip="place" placeholder="Straße Hausnummer, PLZ Ort" enterkeyhint="done">${esc(T.place || '')}</textarea></label>`
+    : T.place ? `${map}${!T.lat ? `<button class="textbtn" data-act="geoRetry" data-st="${sid}" style="padding-left:0">Karte suchen</button>` : ''}${T.host ? `<div class="thost">${esc(T.host)}</div>` : ''}<div class="tplace">${esc(T.place)}</div><a class="tlink" href="${apple}" target="_blank" rel="noopener">${I.mappin || ''}In Apple Karten</a><a class="tlink" href="https://maps.apple.com/?daddr=${T.lat ? `${T.lat},${T.lon}` : encodeURIComponent(T.place)}" target="_blank" rel="noopener">${I.route || ''}Route in Apple Karten</a>`
     : `${T.host ? `<div class="thost">${esc(T.host)}</div>` : ''}<button class="tlink tadd" data-act="tripEdit" data-st="${sid}">${I.plus || '+'} Adresse eintragen</button>`)));
   if (!ev) parts.push(fold(!travelOf(id, sid) && !stLegs(id, sid).length && !(T.travelDocs || []).length, 'legs', 'train', 'Anreise &amp; Rückreise', legsCard(id, sid, `<div class="legdocs">${fileRows('travelDocs', 'Ticket hinzufügen (z. B. Fähre, Parken)')}</div>`)));
   if (!ev && (ed || T.url || T.accom || T.guest || T.breakfast || T.booking || T.room || T.price || T.phone || T.email || T.contact)) parts.push(tcard('ticket', 'Buchung', ed
@@ -1107,7 +1107,7 @@ function vStation(id, sid) {
   // Termine: Plätze, Bestellnummer und Preis stehen bei den Tickets
   const tkInfo = ed ? `<label class="tfield"><span>Plätze</span><textarea rows="2" class="tarea" data-st="${sid}" data-trip="seats" placeholder="z. B. Block A, Reihe 12, Platz 7\nBlock A, Reihe 12, Platz 8">${esc(T.seats || '')}</textarea></label>` + inp('booking', 'Bestellnummer') + inp('price', 'Preis', 'text', 'EUR 89,-')
     : tlines([['Plätze', T.seats], ['Bestellnummer', T.booking], ['Preis', T.price && fmtPrice(T.price)]]);
-  parts.push(ev ? fold(!(T.docs || []).length && !T.seats && !T.booking && !T.price, 'docs', 'admit', 'Tickets', tcard('admit', 'Tickets', tkInfo + fileRows('docs', 'Ticket hinzufügen'))) : fileCard('docs', 'file', 'Reiseunterlagen', 'Unterlage hinzufügen'));
+  parts.push(ev ? fold(!(T.docs || []).length && !T.seats && !T.booking && !T.price, 'docs', 'admit', 'Tickets', tcard('admit', 'Tickets', tkInfo + fileRows('docs', 'Ticket oder Bestellung hinzufügen (PDF)'))) : fileCard('docs', 'file', 'Reiseunterlagen', 'Unterlage hinzufügen'));
   // Notizen direkt nach den Reiseunterlagen (bei einer Station: Notizen der Reise, sonst eigene je Station)
   const notesTxt = multi ? T.notes : (L.trip || {}).notes;
   if (!multi) parts.push(fold(!notesTxt, 'notes', 'note', 'Notizen', tripNotes(L.trip || {})));
@@ -2099,7 +2099,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 93;
+const APP_VERSION = 94;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
