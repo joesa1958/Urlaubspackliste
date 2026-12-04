@@ -1172,7 +1172,7 @@ function vHome() {
   return `<div class="screen">
     <header class="hero"><img src="hero.jpg" alt=""><div class="inner">
       <div class="bar"><span class="name">${I.suitcase}Unser Urlaub</span><div class="icons">${refreshBtn()}<a class="iconbtn" href="#/listen" aria-label="Übersicht bearbeiten">${I.edit}</a></div></div>
-      <h1>Reisen</h1></div></header>
+      <h1>Reisen &amp; Events</h1></div></header>
     <main class="content">${groups}</main>
     <a class="foot" href="#/einstellungen" data-status></a>
   </div>`;
@@ -2054,7 +2054,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 85;
+const APP_VERSION = 86;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
