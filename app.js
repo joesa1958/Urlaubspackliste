@@ -1177,31 +1177,35 @@ const stDelBtn = sid => stDel === sid ? `<button class="secondary danger" data-a
 /* Seite 1: Übersicht */
 /* Reise vorbei? Enddatum (bzw. Abreise) liegt vor heute */
 const tripPast = (gr, id) => { const L = view.lists[id]; if (!L || !listIsTrip(gr, id) || isArchive(gr)) return false; const end = (L.trip && L.trip.to) || L.date; return !!end && end < new Date().toISOString().slice(0, 10); };
+/* Kategorie eines Eintrags = seine Gruppe; auf der Startseite als kleine Zeile in der Kachel */
+const catLabel = gr => isEventGroup(gr) ? 'Event' : /kurz/i.test(gr.name || '') ? 'Kurzreise' : /urlaub|reise/i.test(gr.name || '') ? 'Reise' : (gr.name || '');
 function vHome() {
-  const past = []; // vergangene Reisen: automatisch unten in einem eigenen Abschnitt, neueste zuerst
-  view.groups.forEach(gr => gr.lists.forEach(id => { if (tripPast(gr, id)) past.push({ gr, id }); }));
-  past.sort((a, b) => ((view.lists[b.id].trip || {}).to || view.lists[b.id].date) < ((view.lists[a.id].trip || {}).to || view.lists[a.id].date) ? -1 : 1);
-  const pastGroup = { id: 'g-vorbei', name: 'Vergangene Reisen', archive: true, lists: past.map(x => x.id), auto: true };
-  const groups = [...view.groups.filter(gr => !gr.lists.length || gr.lists.some(id => !tripPast(gr, id))), ...(past.length ? [pastGroup] : [])].map(gr => {
-    const g = gr.name;
-    const ids = isEventGroup(gr) ? gr.lists.slice().sort((a, b) => ((view.lists[a] || {}).date || '9') < ((view.lists[b] || {}).date || '9') ? -1 : 1) : gr.lists; // Termine nach Datum
-    const rows = ids.filter(id => gr.auto || !tripPast(gr, id)).map(meta).filter(Boolean).map(l => {
+  // Startseite als Zeitleiste: alles nach Datum, ohne Datum gesammelt danach, Vergangenes und Archiv unten
+  const row = (gr, id, auto) => { const l = meta(id); if (!l) return '';
       const L = view.lists[l.id]; const items = allItems(L);
       const st = runState(l.id);
       let stat = !items.length ? 'noch leer' : st.total ? `${st.total} Punkt${st.total === 1 ? '' : 'e'}` : 'noch nichts ausgewählt';
       if (st.started && st.rest.length) stat = `${st.doneCount} von ${st.total} eingepackt`;
       else if (L.lastDone && items.length) stat = `zuletzt gepackt: ${fmtDate(L.lastDone)}`;
-      const trip = gr.auto || listIsTrip(gr, l.id);
+      const trip = auto || listIsTrip(gr, l.id);
       if (isEvent(l.id)) { const T0 = stationsOf(l.id)[0] || {}, city = ((T0.place || '').match(/\d{5}\s+([^,]+)/) || [])[1], n = (T0.docs || []).length;
         stat = [T0.start ? T0.start + ' Uhr' : '', city || T0.host || '', n ? `${n} Ticket${n === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ') || 'noch ohne Angaben'; }
       else if (trip && L.date && L.trip && L.trip.to) { const S = stationsOf(l.id); stat = `${rangeText(L.date, L.trip.to)} · ${S.length > 1 ? S.map(x => x.name || 'Station').join(' → ') : stat}`; }
-      const thumb = trip ? tripPhoto(l.id) : '';
+      const thumb = trip ? tripPhoto(l.id) : '', cat = catLabel(gr);
       return `<a class="row" href="#/${trip ? 'reise' : 'liste'}/${l.id}" ${trip ? '' : `data-act="openList" data-l="${l.id}"`}>
         ${thumb ? `<span class="listicon thumb"><img src="${thumb}" alt=""></span>` : listIcon(l.icon, l.color)}
-        <span class="listtext"><span class="listname">${esc(l.name)}</span><span class="liststat">${esc(stat)}</span></span>${dateBadge(L.date)}${I.chev}</a>`;
-    }).join('');
-    return `<section class="group ${isArchive(gr) ? 'archive' : ''} ${gr.auto || /archiv/i.test(gr.name || '') ? 'named' : ''}"><div class="grouphead"><span class="grouptitle">${esc(g)}</span></div><div class="card">${rows || `<div class="empty">${isEventGroup(gr) ? 'Noch keine Termine – über den Stift oben rechts anlegen' : 'Noch nichts in dieser Gruppe'}</div>`}</div></section>`;
-  }).join('');
+        <span class="listtext">${cat ? `<span class="listcat" style="color:${FARBEN[l.color || 'grau'][1]}">${esc(cat)}</span>` : ''}<span class="listname">${esc(l.name)}</span><span class="liststat">${esc(stat)}</span></span>${dateBadge(L.date)}${I.chev}</a>`; };
+  const sec = (title, rows, cls = '') => rows ? `<section class="group ${cls}">${title ? `<div class="grouphead"><span class="grouptitle">${esc(title)}</span></div>` : ''}<div class="card">${rows}</div></section>` : '';
+  const live = [], past = [];
+  view.groups.filter(gr => !isArchive(gr)).forEach(gr => gr.lists.forEach(id => { if (!view.lists[id]) return; (tripPast(gr, id) ? past : live).push({ gr, id }); }));
+  const dt = x => view.lists[x.id].date || '', endOf = x => ((view.lists[x.id].trip || {}).to || dt(x));
+  const dated = live.filter(dt).sort((a, b) => dt(a) < dt(b) ? -1 : dt(a) > dt(b) ? 1 : 0), undated = live.filter(x => !dt(x));
+  past.sort((a, b) => endOf(b) < endOf(a) ? -1 : 1);
+  const groups = sec('', dated.map(x => row(x.gr, x.id)).join(''))
+    + sec('Ohne Datum', undated.map(x => row(x.gr, x.id)).join(''))
+    + (live.length ? '' : `<section class="group"><div class="card"><div class="empty">Noch keine Reisen oder Termine – über den Stift oben rechts anlegen</div></div></section>`)
+    + sec('Vergangen', past.map(x => row(x.gr, x.id, true)).join(''), 'archive named')
+    + view.groups.filter(isArchive).map(gr => sec(gr.name, gr.lists.map(id => row(gr, id)).join(''), 'archive named')).join('');
   return `<div class="screen">
     <header class="hero"><img src="hero.jpg" alt=""><div class="inner">
       <div class="bar"><span class="name">${I.suitcase}Unser Urlaub</span><div class="icons">${refreshBtn()}<a class="iconbtn" href="#/listen" aria-label="Übersicht bearbeiten">${I.edit}</a></div></div>
@@ -2099,7 +2103,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 94;
+const APP_VERSION = 95;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
