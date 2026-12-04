@@ -1509,7 +1509,16 @@ function applyTheme(r) {
   } else keys.forEach(k => st.removeProperty(k));
   const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#F6F4EF';
 }
+/* Solange die Dateiauswahl des iPhones offen ist, die Seite nicht neu aufbauen:
+   sonst verschwindet das Auswahlfeld, und die gewählten Dateien kommen nie an. */
+let pickOpen = 0, renderLater = false;
+const picking = () => pickOpen && Date.now() - pickOpen < 180000;
+function pickDone() { pickOpen = 0; if (renderLater) { renderLater = false; setTimeout(render, 50); } }
+document.addEventListener('click', e => { if (e.target.closest('input[type=file], label.filebtn')) pickOpen = Date.now(); }, true);
+document.addEventListener('pointerdown', e => { if (pickOpen && !e.target.closest('input[type=file], label.filebtn')) pickDone(); }, true); // Auswahl war abgebrochen
+document.addEventListener('cancel', e => { if (e.target.matches && e.target.matches('input[type=file]')) pickDone(); }, true);
 function render() {
+  if (picking()) { renderLater = true; return; }
   const r = route(); const key = r.v + (r.id || '') + (r.sid || '');
   const sy = key === lastRouteKey ? window.scrollY : 0;
   const html = !connected() ? vLogin() : r.v === 'select' ? vSelect(r.id) : r.v === 'run' ? vRun(r.id) : r.v === 'edit' ? vEdit(r.id) : r.v === 'settings' ? vSettings() : r.v === 'trip' ? (r.sid ? vStation(r.id, r.sid) : vTrip(r.id)) : r.v === 'lists' ? vLists() : vHome();
@@ -1840,6 +1849,7 @@ document.addEventListener('submit', async e => {
     catch (err) { toast('Anmeldung fehlgeschlagen: ' + err.message); }
   }
 });
+document.addEventListener('change', e => { if (e.target.matches('input[type=file]')) setTimeout(pickDone, 0); }, true);
 document.addEventListener('change', async e => {
   if (e.target.matches('input[data-photo]')) { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) setTripPhoto(e.target.dataset.photo, e.target.dataset.st, f); return; }
   if (e.target.matches('input[data-vcf]')) {
@@ -1941,12 +1951,12 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 68;
+const APP_VERSION = 69;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
     const j = await r.json();
-    if (j.v > APP_VERSION && !document.querySelector('input:focus,textarea:focus')) location.replace(location.pathname + '?u=' + j.v + location.hash);
+    if (j.v > APP_VERSION && !picking() && !document.querySelector('input:focus,textarea:focus')) location.replace(location.pathname + '?u=' + j.v + location.hash);
   } catch (e) {}
 }
 async function boot() {
