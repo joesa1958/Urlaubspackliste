@@ -259,6 +259,7 @@ function applyOp(doc, op) {
     case 'addList': {
       if (doc.lists[op.list.id]) return;
       doc.lists[op.list.id] = newList(op.list.id, op.list.name, op.list.icon);
+      if (op.kind) { doc.lists[op.list.id].kind = op.kind; if (op.list.color) doc.lists[op.list.id].color = op.list.color; }
       const tid = op.tpl || (op.fromTpl ? TPL : null), T = tid && doc.lists[tid];
       if (tid && T) doc.lists[op.list.id].tpl = tid; // merken, für „Aus der Vorlage hinzufügen“
       if (T && allItems(T).length) { // neue Liste als Kopie der Vorlage, alle Punkte abgewählt
@@ -287,6 +288,7 @@ function applyOp(doc, op) {
     case 'renameGroup': { const g = grp(op.g); if (g) g.name = op.name; return; }
     case 'groupTrip': { const g = grp(op.g); if (g) g.trip = !!op.val; return; }
     case 'groupArchive': { const g = grp(op.g); if (g) g.archive = !!op.val; return; }
+    case 'groupEvents': { const g = grp(op.g); if (g) g.events = !!op.val; return; }
     case 'delGroup': {
       const i = doc.groups.findIndex(g => g.id === op.g); if (i < 0 || doc.groups.length < 2) return;
       const [g] = doc.groups.splice(i, 1); doc.groups[Math.max(0, i - 1)].lists.push(...g.lists); return;
@@ -657,7 +659,10 @@ function dateBadge(iso) {
 const isTripGroup = g => g.trip === true || (g.trip === undefined && /urlaub|reise/i.test(g.name || ''));
 const groupOf = id => view.groups.find(g => g.lists.includes(id));
 const isArchive = g => g.archive === true || (g.archive === undefined && /archiv/i.test(g.name || ''));
-const listIsTrip = (g, id) => !!(g && (isTripGroup(g) || (isArchive(g) && view.lists[id] && view.lists[id].trip)));
+/* Tickets & Termine: Veranstaltungen ohne Reise (Gruppe mit events = true, oder Name mit „Termin“/„Ticket“) */
+const isEventGroup = g => !!g && (g.events === true || (g.events === undefined && /termin|ticket/i.test(g.name || '')));
+const isEvent = id => !!view.lists[id] && (view.lists[id].kind === 'event' || isEventGroup(groupOf(id)));
+const listIsTrip = (g, id) => !!(g && (isTripGroup(g) || isEventGroup(g) || (view.lists[id] && view.lists[id].kind === 'event') || (isArchive(g) && view.lists[id] && view.lists[id].trip)));
 const isTrip = id => listIsTrip(groupOf(id), id);
 const dParts = iso => iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').map(Number) : null;
 function rangeText(from, to) {
@@ -1029,7 +1034,7 @@ function vTripOverview(id) {
 function vStation(id, sid) {
   const m = meta(id), L = view.lists[id], S = stationsOf(id), multi = S.length > 1;
   const T = S.find(x => x.id === sid) || S[0]; sid = T.id;
-  const ed = tripEdit === id + ':' + sid, main = mainStation(id);
+  const ed = tripEdit === id + ':' + sid, main = mainStation(id), ev = isEvent(id); // ev: Termin ohne Reise
   const inp = (f, label, type = 'text', ph = '') => `<label class="tfield"><span>${label}</span><input type="${type}" data-st="${sid}" data-trip="${f}" value="${esc(T[f] || '')}" placeholder="${ph}" autocomplete="off"></label>`;
   const apple = T.place ? `https://maps.apple.com/?address=${encodeURIComponent(T.place)}&q=${encodeURIComponent(T.place)}${T.lat ? `&ll=${T.lat},${T.lon}` : ''}` : '';
   const map = T.lat ? `<a class="tmap" href="${apple}" target="_blank" rel="noopener" aria-label="Ort in Apple Karten öffnen"><iframe src="https://www.openstreetmap.org/export/embed.html?bbox=${T.lon - 0.04},${T.lat - 0.018},${T.lon + 0.04},${T.lat + 0.018}&layer=mapnik&marker=${T.lat},${T.lon}" loading="lazy" tabindex="-1" title="Karte"></iframe></a>` : '';
@@ -1049,13 +1054,15 @@ function vStation(id, sid) {
   if (ed) parts.push(`<div class="fillwrap">${fillBtn}</div>`);
   if (ed) parts.push(tcard('camera', 'Titelbild', `<label class="tlink filebtn"><input type="file" accept="image/*" data-photo="${id}" data-st="${sid}">${I.camera || ''}${T.photo ? 'Anderes Foto wählen' : 'Foto wählen'}</label>${T.photo ? `<button class="textbtn" data-act="photoDel" data-st="${sid}">Foto entfernen</button>` : ''}`));
   if (ed && multi) parts.push(tcard('mappin', 'Station', inp('name', 'Name der Station', 'text', 'z. B. Hamburg') + `<button class="kindbtn ${main && main.id === sid ? 'task' : ''}" data-act="mainStation" data-st="${sid}">★ Hauptstation${main && main.id === sid ? '' : ' machen'}</button>`));
-  if (ed) parts.push(tcard('cal', 'Zeitraum', `<div class="trow2"><label class="tfield"><span>${multi ? 'Anreise' : 'Abreise'}</span><input type="date" data-st="${sid}" data-trip="from" value="${esc(T.from || '')}"></label><label class="tfield"><span>${multi ? 'Abreise' : 'Rückkehr'}</span><input type="date" data-st="${sid}" data-trip="to" value="${esc(T.to || '')}"></label></div>`));
+  if (ed && ev) parts.push(tcard('cal', 'Termin', `<label class="tfield"><span>Datum</span><input type="date" data-st="${sid}" data-trip="from" value="${esc(T.from || '')}"></label><div class="trow2">${inp('start', 'Beginn', 'time')}${inp('entry', 'Einlass', 'time')}</div>` + inp('seats', 'Plätze', 'text', 'z. B. Block A, Reihe 12, Platz 7–8') + inp('booking', 'Bestellnummer') + inp('price', 'Preis', 'text', 'EUR 89,-')));
+  if (!ed && ev) parts.push(fold(!T.from && !T.start && !T.entry && !T.seats && !T.booking && !T.price, 'termin', 'cal', 'Termin', tcard('cal', 'Termin', [['Beginn', T.start && T.start + ' Uhr'], ['Einlass', T.entry && T.entry + ' Uhr'], ['Plätze', T.seats], ['Bestellnummer', T.booking], ['Preis', T.price]].filter(x => x[1]).map(([k, v]) => `<div class="tline">${k} <b>${esc(v)}</b></div>`).join('') + (T.from ? `<span class="calrow"><button class="callink" data-act="evCal">${I.cal || ''}In den Kalender</button></span>` : ''))));
+  if (ed && !ev) parts.push(tcard('cal', 'Zeitraum', `<div class="trow2"><label class="tfield"><span>${multi ? 'Anreise' : 'Abreise'}</span><input type="date" data-st="${sid}" data-trip="from" value="${esc(T.from || '')}"></label><label class="tfield"><span>${multi ? 'Abreise' : 'Rückkehr'}</span><input type="date" data-st="${sid}" data-trip="to" value="${esc(T.to || '')}"></label></div>`));
   // Zieladresse: wohin es geht – Privatadresse (z. B. Familie) oder Unterkunft
-  parts.push(fold(!T.place && !T.host, 'ort', 'mappin', 'Ort', tcard('mappin', 'Ort', ed ? inp('host', 'Bei wem / Unterkunft', 'text', 'z. B. bei Familie Muster, Hotel …') + `<label class="tfield"><span>Adresse</span><textarea rows="2" class="tarea" data-st="${sid}" data-trip="place" placeholder="Straße Hausnummer, PLZ Ort" enterkeyhint="done">${esc(T.place || '')}</textarea></label>`
-    : T.place ? `${map}${!T.lat ? `<button class="textbtn" data-act="geoRetry" data-st="${sid}" style="padding-left:0">Karte suchen</button>` : ''}${T.host ? `<div class="thost">${esc(T.host)}</div>` : ''}<div class="tplace">${esc(T.place)}</div><a class="tlink" href="${apple}" target="_blank" rel="noopener">${I.mappin || ''}In Apple Karten</a>`
+  parts.push(fold(!T.place && !T.host, 'ort', 'mappin', 'Ort', tcard('mappin', 'Ort', ed ? inp('host', ev ? 'Veranstaltungsort' : 'Bei wem / Unterkunft', 'text', ev ? 'z. B. Philharmonie' : 'z. B. bei Familie Muster, Hotel …') + `<label class="tfield"><span>Adresse</span><textarea rows="2" class="tarea" data-st="${sid}" data-trip="place" placeholder="Straße Hausnummer, PLZ Ort" enterkeyhint="done">${esc(T.place || '')}</textarea></label>`
+    : T.place ? `${map}${!T.lat ? `<button class="textbtn" data-act="geoRetry" data-st="${sid}" style="padding-left:0">Karte suchen</button>` : ''}${T.host ? `<div class="thost">${esc(T.host)}</div>` : ''}<div class="tplace">${esc(T.place)}</div><a class="tlink" href="${apple}" target="_blank" rel="noopener">${I.mappin || ''}In Apple Karten</a>${ev ? `<a class="tlink" href="https://maps.apple.com/?daddr=${T.lat != null ? `${T.lat},${T.lon}` : encodeURIComponent(T.place)}" target="_blank" rel="noopener">${I.route || ''}Route in Apple Karten</a>` : ''}`
     : `${T.host ? `<div class="thost">${esc(T.host)}</div>` : ''}<button class="tlink tadd" data-act="tripEdit" data-st="${sid}">${I.plus || '+'} Adresse eintragen</button>`)));
-  parts.push(fold(!travelOf(id, sid) && !stLegs(id, sid).length && !(T.travelDocs || []).length, 'legs', 'train', 'Anreise &amp; Rückreise', legsCard(id, sid, `<div class="legdocs">${fileRows('travelDocs', 'Ticket hinzufügen (z. B. Fähre, Parken)')}</div>`)));
-  if (ed || T.url || T.accom || T.guest || T.breakfast || T.booking || T.room || T.price || T.phone || T.email || T.contact) parts.push(tcard('ticket', 'Buchung', ed
+  if (!ev) parts.push(fold(!travelOf(id, sid) && !stLegs(id, sid).length && !(T.travelDocs || []).length, 'legs', 'train', 'Anreise &amp; Rückreise', legsCard(id, sid, `<div class="legdocs">${fileRows('travelDocs', 'Ticket hinzufügen (z. B. Fähre, Parken)')}</div>`)));
+  if (!ev && (ed || T.url || T.accom || T.guest || T.breakfast || T.booking || T.room || T.price || T.phone || T.email || T.contact)) parts.push(tcard('ticket', 'Buchung', ed
     ? inp('room', 'Zimmer / Kategorie', 'text', 'z. B. Doppelzimmer mit Balkon') + `<label class="tcheck"><input type="checkbox" data-st="${sid}" data-trip="breakfast" ${T.breakfast ? 'checked' : ''}><span>mit Frühstück</span></label>` + inp('contact', 'Kontaktperson', 'text', 'Name') + inp('accom', 'Unterkunft (Webseite)', 'url', 'https://…') + inp('url', 'Buchungsseite (Webseite)', 'url', 'https://…') + inp('guest', 'Gäste-App (Link)', 'url', 'https://…') + inp('booking', 'Buchungsnummer') + inp('price', 'Gesamtpreis', 'text', 'EUR 1.234,-') + inp('phone', 'Telefon', 'tel') + inp('email', 'E-Mail', 'email')
     : `${T.accom ? `<a class="tlink" href="${link(T.accom)}" target="_blank" rel="noopener">${I.link || ''}Unterkunft ansehen</a>` : ''}
        ${T.url ? `<a class="tlink" href="${link(T.url)}" target="_blank" rel="noopener">${I.link || ''}Buchungsseite öffnen</a>` : ''}
@@ -1067,21 +1074,21 @@ function vStation(id, sid) {
        ${T.contact ? `<div class="tline">Kontaktperson <b>${esc(T.contact)}</b></div>` : ''}
        ${T.phone ? `<a class="tlink" href="tel:${esc(T.phone.replace(/[^\d+]/g, ''))}">${I.phone || ''}${esc(T.phone)} anrufen</a>` : ''}
        ${T.email ? `<a class="tlink" href="mailto:${esc(T.email)}">${I.mail || ''}${esc(T.email)}</a>` : ''}`));
-  parts.push(fileCard('docs', 'file', 'Reiseunterlagen', 'Unterlage hinzufügen'));
+  parts.push(ev ? fileCard('docs', 'admit', 'Tickets', 'Ticket hinzufügen') : fileCard('docs', 'file', 'Reiseunterlagen', 'Unterlage hinzufügen'));
   // Notizen direkt nach den Reiseunterlagen (bei einer Station: Notizen der Reise, sonst eigene je Station)
   const notesTxt = multi ? T.notes : (L.trip || {}).notes;
   if (!multi) parts.push(fold(!notesTxt, 'notes', 'note', 'Notizen', tripNotes(L.trip || {})));
   else parts.push(fold(!notesTxt, 'notes', 'note', 'Notizen', tcard('note', 'Notizen', `<textarea class="tnotesview" data-st="${sid}" data-trip="notes" rows="1" placeholder="Notiz zu dieser Station …" aria-label="Notizen">${esc(T.notes || '')}</textarea>`))); // eigene Notizen je Station
-  parts.push(fileCard('tickets', 'admit', 'Ausflüge &amp; Eintritt', 'Ausflug oder Eintritt hinzufügen'));
+  if (!ev || (T.tickets || []).length) parts.push(fileCard('tickets', 'admit', 'Ausflüge &amp; Eintritt', 'Ausflug oder Eintritt hinzufügen'));
   parts.push(fold(!(T.links || []).length, 'links', 'link', 'Links', tcard('link', 'Links', linksHtml(sid, T))));
   parts.push(fold(!(T.contacts || []).length, 'contacts', 'user', 'Kontakte', tcard('user', 'Kontakte', contactsHtml(id, sid, T))));
-  if (!multi) parts.push(...tripCommon(id, m, false));
+  if (!multi && !ev) parts.push(...tripCommon(id, m, false));
   parts.push(...tailOpen); if (tail.length) parts.push(`<div class="tfolds">${tail.join('')}</div>`);
   if (ed && multi) parts.push(stDelBtn(sid));
-  if (!multi) parts.push(`<button class="tlink tadd" data-act="addStation" style="border:0;background:none;padding:4px">${I.plus || '+'} Weitere Station hinzufügen (z. B. Zwischenstopp)</button>`);
+  if (!multi && !ev) parts.push(`<button class="tlink tadd" data-act="addStation" style="border:0;background:none;padding:4px">${I.plus || '+'} Weitere Station hinzufügen (z. B. Zwischenstopp)</button>`);
   if (T.place && !T.lat && !geoTried.has(id + sid) && connected()) { geoTried.add(id + sid); setTimeout(() => geocode(id, sid, T.place, true), 0); }
   const title = multi ? (T.name || 'Station') : m.name;
-  const sub = T.from ? `${rangeText(T.from, T.to)}${multi && nights(T) ? ' · ' + nights(T) : ''}${!multi && tripRel(T.from, T.to) ? ` · <b>${tripRel(T.from, T.to)}</b>` : ''}` : '';
+  const sub = ev ? (T.from ? `${legDate(T.from)}${T.start ? ` · ${esc(T.start)} Uhr` : ''}${tripRel(T.from, T.from) ? ` · <b>${tripRel(T.from, T.from)}</b>` : ''}` : '') : T.from ? `${rangeText(T.from, T.to)}${multi && nights(T) ? ' · ' + nights(T) : ''}${!multi && tripRel(T.from, T.to) ? ` · <b>${tripRel(T.from, T.to)}</b>` : ''}` : '';
   return `<div class="screen">
     ${heroHtml(photoSrc(T.photo) || (multi ? '' : tripPhoto(id)), m.color, multi ? `#/reise/${id}` : '#/', multi ? esc(m.name) : 'Reisen', title, sub,
       ed ? `<button class="iconbtn txt" data-act="tripEdit" data-st="${sid}">Fertig</button>` : `<button class="iconbtn" data-act="tripEdit" data-st="${sid}" aria-label="Bearbeiten">${I.edit}</button>`)}
@@ -1144,20 +1151,23 @@ function vHome() {
   const pastGroup = { id: 'g-vorbei', name: 'Vergangene Reisen', archive: true, lists: past.map(x => x.id), auto: true };
   const groups = [...view.groups.filter(gr => !gr.lists.length || gr.lists.some(id => !tripPast(gr, id))), ...(past.length ? [pastGroup] : [])].map(gr => {
     const g = gr.name;
-    const rows = gr.lists.filter(id => gr.auto || !tripPast(gr, id)).map(meta).filter(Boolean).map(l => {
+    const ids = isEventGroup(gr) ? gr.lists.slice().sort((a, b) => ((view.lists[a] || {}).date || '9') < ((view.lists[b] || {}).date || '9') ? -1 : 1) : gr.lists; // Termine nach Datum
+    const rows = ids.filter(id => gr.auto || !tripPast(gr, id)).map(meta).filter(Boolean).map(l => {
       const L = view.lists[l.id]; const items = allItems(L);
       const st = runState(l.id);
       let stat = !items.length ? 'noch leer' : st.total ? `${st.total} Punkt${st.total === 1 ? '' : 'e'}` : 'noch nichts ausgewählt';
       if (st.started && st.rest.length) stat = `${st.doneCount} von ${st.total} eingepackt`;
       else if (L.lastDone && items.length) stat = `zuletzt gepackt: ${fmtDate(L.lastDone)}`;
       const trip = gr.auto || listIsTrip(gr, l.id);
-      if (trip && L.date && L.trip && L.trip.to) { const S = stationsOf(l.id); stat = `${rangeText(L.date, L.trip.to)} · ${S.length > 1 ? S.map(x => x.name || 'Station').join(' → ') : stat}`; }
+      if (isEvent(l.id)) { const T0 = stationsOf(l.id)[0] || {}, city = ((T0.place || '').match(/\d{5}\s+([^,]+)/) || [])[1], n = (T0.docs || []).length;
+        stat = [T0.start ? T0.start + ' Uhr' : '', city || T0.host || '', n ? `${n} Ticket${n === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ') || 'noch ohne Angaben'; }
+      else if (trip && L.date && L.trip && L.trip.to) { const S = stationsOf(l.id); stat = `${rangeText(L.date, L.trip.to)} · ${S.length > 1 ? S.map(x => x.name || 'Station').join(' → ') : stat}`; }
       const thumb = trip ? tripPhoto(l.id) : '';
       return `<a class="row" href="#/${trip ? 'reise' : 'liste'}/${l.id}" ${trip ? '' : `data-act="openList" data-l="${l.id}"`}>
         ${thumb ? `<span class="listicon thumb"><img src="${thumb}" alt=""></span>` : listIcon(l.icon, l.color)}
         <span class="listtext"><span class="listname">${esc(l.name)}</span><span class="liststat">${esc(stat)}</span></span>${dateBadge(L.date)}${I.chev}</a>`;
     }).join('');
-    return `<section class="group ${isArchive(gr) ? 'archive' : ''} ${gr.auto || /archiv/i.test(gr.name || '') ? 'named' : ''}"><div class="grouphead"><span class="grouptitle">${esc(g)}</span></div><div class="card">${rows || '<div class="empty">Noch nichts in dieser Gruppe</div>'}</div></section>`;
+    return `<section class="group ${isArchive(gr) ? 'archive' : ''} ${gr.auto || /archiv/i.test(gr.name || '') ? 'named' : ''}"><div class="grouphead"><span class="grouptitle">${esc(g)}</span></div><div class="card">${rows || `<div class="empty">${isEventGroup(gr) ? 'Noch keine Termine – über den Stift oben rechts anlegen' : 'Noch nichts in dieser Gruppe'}</div>`}</div></section>`;
   }).join('');
   return `<div class="screen">
     <header class="hero"><img src="hero.jpg" alt=""><div class="inner">
@@ -1283,13 +1293,27 @@ function icsHref(it, listName) {
   return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
 }
 const calLink = (it, listName) => it.due ? `<span class="calrow"><button class="callink" data-act="calAdd" data-i="${it.id}">${I.cal || ''}In den Kalender</button></span>` : '';
-async function calAdd(it, listName, share) {
-  const ics = decodeURIComponent(icsHref(it, listName).split(',')[1]);
-  const name = (it.text.replace(/[^\wÄÖÜäöüß -]+/g, '').trim() || 'Termin') + '.ics';
+async function calAdd(it, listName, share) { return calOpen(decodeURIComponent(icsHref(it, listName).split(',')[1]), it.text, share); }
+/* Termin (Tickets & Termine) als Kalendereintrag: mit Uhrzeit, Ort und Plätzen, Erinnerung 2 Stunden vorher */
+function evIcs(id) {
+  const T = stationsOf(id)[0] || {}, name = meta(id).name, e = v => String(v || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1'), p2 = n => String(n).padStart(2, '0');
+  const [y, mo, d] = T.from.split('-').map(Number), tm = /^(\d{1,2}):(\d{2})/.exec(T.start || '');
+  const f = dt => `${dt.getFullYear()}${p2(dt.getMonth() + 1)}${p2(dt.getDate())}T${p2(dt.getHours())}${p2(dt.getMinutes())}00`;
+  const now = new Date(), stamp = `${now.getUTCFullYear()}${p2(now.getUTCMonth() + 1)}${p2(now.getUTCDate())}T${p2(now.getUTCHours())}${p2(now.getUTCMinutes())}00Z`;
+  const when = tm ? [`DTSTART:${f(new Date(y, mo - 1, d, +tm[1], +tm[2]))}`, `DTEND:${f(new Date(y, mo - 1, d, +tm[1] + 3, +tm[2]))}`]
+    : [`DTSTART;VALUE=DATE:${T.from.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${f(new Date(y, mo - 1, d + 1)).slice(0, 8)}`];
+  const info = [T.entry && `Einlass ${T.entry} Uhr`, T.seats && `Plätze: ${T.seats}`, T.booking && `Bestellnummer: ${T.booking}`].filter(Boolean).join('\n');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//joesa1958//Reisen//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+    `UID:${id}-${T.from}@joesa1958.github.io`, `DTSTAMP:${stamp}`, ...when, `SUMMARY:${e(name)}`,
+    ...(T.place || T.host ? [`LOCATION:${e([T.host, T.place].filter(Boolean).join(', '))}`] : []), ...(info ? [`DESCRIPTION:${e(info)}`] : []),
+    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${e(name)}`, `TRIGGER:${tm ? '-PT2H' : '-PT15H'}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+}
+async function calOpen(ics, title, share) {
+  const name = (title.replace(/[^\wÄÖÜäöüß -]+/g, '').trim() || 'Termin') + '.ics';
   const file = new File([ics], name, { type: 'text/calendar' });
   // 1. Wahl: Teilen-Menü des iPhones (dort „Kalender“ bzw. Datei öffnen); sonst Datei direkt öffnen
   if (share && navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: it.text }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.share({ files: [file], title }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
   }
   const url = URL.createObjectURL(file); // Safari öffnet .ics direkt als Kalendereintrag
   const a = document.createElement('a'); a.href = url; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
@@ -1454,6 +1478,7 @@ function vLists() {
     <div class="groupopts">
       <button class="kindbtn ${isTripGroup(g) ? 'task' : ''}" data-act="groupTrip" data-g="${g.id}">${isTripGroup(g) ? '✓ ' : ''}Reisen</button>
       <button class="kindbtn ${isArchive(g) ? 'task' : ''}" data-act="groupArchive" data-g="${g.id}">${isArchive(g) ? '✓ ' : ''}Archiv</button>
+      <button class="kindbtn ${isEventGroup(g) ? 'task' : ''}" data-act="groupEvents" data-g="${g.id}">${isEventGroup(g) ? '✓ ' : ''}Termine</button>
     </div>
     <div class="card"><ul class="items" data-s="${g.id}">
       ${g.lists.map(meta).filter(Boolean).map(l => `<li data-i="${l.id}"><div class="erow">
@@ -1475,8 +1500,8 @@ function vLists() {
       </li>`).join('')}
     </ul>
     <form class="addrow" data-act="addList" data-s="${g.id}"><span class="plus" aria-hidden="true">+</span>
-      <label class="sr" for="addl-${g.id}">${isTripGroup(g) ? 'Reise' : 'Liste'} hinzufügen</label>
-      <input id="addl-${g.id}" placeholder="${isTripGroup(g) ? 'Reise' : 'Liste'} hinzufügen" enterkeyhint="enter" autocomplete="off"></form>
+      <label class="sr" for="addl-${g.id}">${isEventGroup(g) ? 'Termin' : isTripGroup(g) ? 'Reise' : 'Liste'} hinzufügen</label>
+      <input id="addl-${g.id}" placeholder="${isEventGroup(g) ? 'Termin (z. B. Konzert)' : isTripGroup(g) ? 'Reise' : 'Liste'} hinzufügen" enterkeyhint="enter" autocomplete="off"></form>
     ${addPickHtml(g)}</div></section>`).join('');
   return `<div class="screen">
     <header class="top">
@@ -1728,6 +1753,7 @@ document.addEventListener('click', e => {
       ov.addEventListener('click', ev => { if (ev.target === ov || ev.target.closest('[data-close]')) { ev.stopPropagation(); ov.remove(); } });
       document.body.appendChild(ov); break;
     }
+    case 'evCal': if (stationsOf(id)[0] && stationsOf(id)[0].from) calOpen(evIcs(id), meta(id).name); else toast('Bitte zuerst das Datum eintragen'); break;
     case 'calAdd': case 'calShare': { const r = route(), f = findItem(view.lists[r.id], el.dataset.i); if (f) calAdd(f.item, meta(r.id).name, act === 'calShare'); break; }
     case 'tripEdit': { const k = id + ':' + el.dataset.st; tripEdit = tripEdit === k ? null : k; docDel = null; stDel = null; render(); break; }
     case 'addStation': {
@@ -1814,6 +1840,7 @@ document.addEventListener('click', e => {
       if (d) { docs.splice(+el.dataset.k, 1); commit({ t: 'setStation', l: id, s: T.id, patch: { [fld]: docs.length ? docs : '' } }); dbxApi('files/delete_v2', { path: d.path }).catch(() => {}); toast(`„${d.name}“ gelöscht`); }
       break;
     }
+    case 'groupEvents': { const g = view.groups.find(x => x.id === el.dataset.g); if (g) { const on = !isEventGroup(g); commit({ t: 'groupEvents', g: g.id, val: on }); toast(on ? `„${g.name}“: Einträge sind Termine (Tickets, Ort, Links – ohne Packliste)` : `„${g.name}“: keine Termin-Gruppe mehr`); } break; }
     case 'groupArchive': { const g = view.groups.find(x => x.id === el.dataset.g); if (g) { const on = !isArchive(g); commit({ t: 'groupArchive', g: g.id, val: on }); toast(on ? `„${g.name}“ ist jetzt das Archiv – erscheint auf der Startseite ausgegraut` : `„${g.name}“ ist kein Archiv mehr`); } break; }
     case 'groupTrip': { const g = view.groups.find(x => x.id === el.dataset.g); if (g) { const on = !isTripGroup(g); commit({ t: 'groupTrip', g: g.id, val: on }); toast(on ? `„${g.name}“: Einträge öffnen jetzt die Reise-Seite` : `„${g.name}“: Einträge öffnen direkt die Liste`); } break; }
     case 'secKind': { const x = view.lists[id].sections.find(y => y.id === el.dataset.s); if (x) { commit({ t: 'secKind', l: id, s: x.id, task: !x.task }); toast(`„${x.title || 'Abschnitt'}“: Knopf heißt jetzt „${x.task ? 'Eingepackt' : 'Erledigt'}“`); } break; }
@@ -1903,6 +1930,10 @@ document.addEventListener('submit', async e => {
   const f = e.target, r = route();
   if (f.dataset.act === 'addList') {
     const inp = f.querySelector('input'), name = inp.value.trim(); if (!name) return;
+    if (isEventGroup(view.groups.find(x => x.id === f.dataset.s))) { // Termin: keine Packliste, gleich die Termin-Seite zum Ausfüllen öffnen
+      const nid = 'l-' + uid(); commit({ t: 'addList', g: f.dataset.s, kind: 'event', list: { id: nid, name, icon: 'admit', color: 'violett' } });
+      inp.blur(); pendingEdit = nid + ':s0'; location.hash = `#/reise/${nid}`; toast(`Termin „${name}“ angelegt – jetzt Datum, Ort und Tickets eintragen`); return;
+    }
     const usable = tplIds().filter(x => allItems(view.lists[x]).length);
     if (usable.length > 1) { inp.blur(); addPick = { g: f.dataset.s, name }; render(); return; } // mehrere Vorlagen: erst wählen
     addListFrom(f.dataset.s, name, usable[0] || '');
@@ -2023,7 +2054,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 84;
+const APP_VERSION = 85;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
