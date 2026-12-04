@@ -1029,12 +1029,13 @@ function vStation(id, sid) {
     : T.place ? `${map}${!T.lat ? `<button class="textbtn" data-act="geoRetry" data-st="${sid}" style="padding-left:0">Karte suchen</button>` : ''}${T.host ? `<div class="thost">${esc(T.host)}</div>` : ''}<div class="tplace">${esc(T.place)}</div><a class="tlink" href="${apple}" target="_blank" rel="noopener">${I.mappin || ''}In Apple Karten</a>`
     : `${T.host ? `<div class="thost">${esc(T.host)}</div>` : ''}<button class="tlink tadd" data-act="tripEdit" data-st="${sid}">${I.plus || '+'} Adresse eintragen</button>`));
   parts.push(legsCard(id, sid, `<div class="legdocs">${fileRows('travelDocs', 'Ticket hinzufügen (z. B. Fähre, Parken)')}</div>`));
-  if (ed || T.url || T.accom || T.guest || T.booking || T.room || T.price || T.phone || T.email || T.contact) parts.push(tcard('ticket', 'Buchung', ed
-    ? inp('room', 'Zimmer / Kategorie', 'text', 'z. B. Doppelzimmer mit Balkon') + inp('contact', 'Kontaktperson', 'text', 'Name') + inp('accom', 'Unterkunft (Webseite)', 'url', 'https://…') + inp('url', 'Buchungsseite (Webseite)', 'url', 'https://…') + inp('guest', 'Gäste-App (Link)', 'url', 'https://…') + inp('booking', 'Buchungsnummer') + inp('price', 'Gesamtpreis', 'text', 'EUR 1.234,-') + inp('phone', 'Telefon', 'tel') + inp('email', 'E-Mail', 'email')
+  if (ed || T.url || T.accom || T.guest || T.breakfast || T.booking || T.room || T.price || T.phone || T.email || T.contact) parts.push(tcard('ticket', 'Buchung', ed
+    ? inp('room', 'Zimmer / Kategorie', 'text', 'z. B. Doppelzimmer mit Balkon') + `<label class="tcheck"><input type="checkbox" data-st="${sid}" data-trip="breakfast" ${T.breakfast ? 'checked' : ''}><span>mit Frühstück</span></label>` + inp('contact', 'Kontaktperson', 'text', 'Name') + inp('accom', 'Unterkunft (Webseite)', 'url', 'https://…') + inp('url', 'Buchungsseite (Webseite)', 'url', 'https://…') + inp('guest', 'Gäste-App (Link)', 'url', 'https://…') + inp('booking', 'Buchungsnummer') + inp('price', 'Gesamtpreis', 'text', 'EUR 1.234,-') + inp('phone', 'Telefon', 'tel') + inp('email', 'E-Mail', 'email')
     : `${T.accom ? `<a class="tlink" href="${link(T.accom)}" target="_blank" rel="noopener">${I.link || ''}Unterkunft ansehen</a>` : ''}
        ${T.url ? `<a class="tlink" href="${link(T.url)}" target="_blank" rel="noopener">${I.link || ''}Buchungsseite öffnen</a>` : ''}
        ${T.guest ? `<a class="tlink" href="${link(T.guest)}" target="_blank" rel="noopener">${I.link || ''}Gäste-App öffnen</a>` : ''}
        ${T.room ? `<div class="tline">Zimmer <b>${esc(T.room)}</b></div>` : ''}
+       ${T.breakfast ? `<div class="tline">Frühstück <b>inklusive</b></div>` : ''}
        ${T.booking ? `<div class="tline">Buchungsnummer <b>${esc(T.booking)}</b></div>` : ''}
        ${T.price ? `<div class="tline">Gesamtpreis <b>${esc(T.price)}</b></div>` : ''}
        ${T.contact ? `<div class="tline">Kontaktperson <b>${esc(T.contact)}</b></div>` : ''}
@@ -1894,7 +1895,7 @@ document.addEventListener('change', async e => {
   if (e.target.matches('input[data-docs]')) { const fs = [...(e.target.files || [])]; e.target.value = ''; if (fs.length) addTripDocs(e.target.dataset.docs, e.target.dataset.st, fs, e.target.dataset.f || 'docs'); return; }
   if (e.target.matches('[data-st][data-trip]')) {
     const r = route(); if (!view.lists[r.id]) return;
-    const f = e.target.dataset.trip, v = (e.target.value || '').trim().replace(f === 'place' ? /\s*\n+\s*/g : /$^/, ', '), sid = e.target.dataset.st, T = stationsOf(r.id).find(y => y.id === sid) || {};
+    const f = e.target.dataset.trip, v = e.target.type === 'checkbox' ? (e.target.checked ? '1' : '') : (e.target.value || '').trim().replace(f === 'place' ? /\s*\n+\s*/g : /$^/, ', '), sid = e.target.dataset.st, T = stationsOf(r.id).find(y => y.id === sid) || {};
     if (v === (T[f] || '')) return;
     const patch = { [f]: v }; if (f === 'place') { patch.lat = ''; patch.lon = ''; }
     commit({ t: 'setStation', l: r.id, s: sid, patch });
@@ -1979,7 +1980,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 76;
+const APP_VERSION = 77;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
