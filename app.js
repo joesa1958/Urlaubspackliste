@@ -674,15 +674,16 @@ async function geocode(id, sid, place, quiet) {
   } catch (e) { if (!quiet) toast('Karte gerade nicht erreichbar'); }
 }
 /* Titelbild und Dokumente einer Reise: liegen in der Dropbox unter /reisen/<Liste>/ */
-const photoBusy = new Set();
+const photoBusy = new Set(), photoMem = new Map(); // photoMem: falls der Gerätespeicher (localStorage) voll ist, Bild trotzdem zeigen
 function photoSrc(path) {
   if (!path) return '';
+  if (photoMem.has(path)) return photoMem.get(path);
   const c = (() => { try { return localStorage.getItem(LS + 'foto:' + path); } catch (e) { return null; } })();
   if (c) return c;
   if (!photoBusy.has(path) && connected()) {
     photoBusy.add(path);
     dbxGetFile(path).then(b => new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(b); }))
-      .then(u => { try { localStorage.setItem(LS + 'foto:' + path, u); } catch (e) {} render(); }).catch(() => {});
+      .then(u => { photoMem.set(path, u); try { localStorage.setItem(LS + 'foto:' + path, u); } catch (e) {} render(); }).catch(() => { photoBusy.delete(path); });
   }
   return '';
 }
@@ -697,10 +698,16 @@ async function shrinkImage(file, max = 1400) {
     return await new Promise(res => c.toBlob(res, 'image/jpeg', 0.82));
   } finally { URL.revokeObjectURL(url); }
 }
-async function setTripPhoto(id, sid, file) {
+async function setTripPhoto(id, sid, file0) {
+  toast('Foto wird geladen …');
+  let file; try { file = new Blob([await file0.arrayBuffer()], { type: file0.type || 'image/jpeg' }); } // erst ganz einlesen (Fotos aus iCloud)
+  catch (e) { toast('Foto konnte nicht gelesen werden – bitte noch einmal versuchen'); return; }
+  let blob; try { blob = await shrinkImage(file); } catch (e) { toast('Dieses Bildformat kann die App nicht lesen – bitte ein anderes Foto wählen'); return; }
+  if (!blob) { toast('Foto konnte nicht verkleinert werden'); return; }
   toast('Foto wird hochgeladen …');
   try {
-    const blob = await shrinkImage(file), meta_ = await dbxPutFile(`/reisen/${id}/${sid}-titelbild.jpg`, blob);
+    const meta_ = await dbxPutFile(`/reisen/${id}/${sid}-titelbild-${Date.now().toString(36)}.jpg`, blob);
+    try { photoMem.set(meta_.path_display || meta_.path_lower, URL.createObjectURL(blob)); } catch (e) {}
     const old = (stationsOf(id).find(x => x.id === sid) || {}).photo;
     commit({ t: 'setStation', l: id, s: sid, patch: { photo: meta_.path_display || meta_.path_lower } });
     if (old && old !== meta_.path_display) dbxApi('files/delete_v2', { path: old }).catch(() => {});
@@ -1809,7 +1816,7 @@ document.addEventListener('submit', async e => {
   }
 });
 document.addEventListener('change', async e => {
-  if (e.target.matches('input[data-photo]')) { const f = e.target.files && e.target.files[0]; if (f) setTripPhoto(e.target.dataset.photo, e.target.dataset.st, f); return; }
+  if (e.target.matches('input[data-photo]')) { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) setTripPhoto(e.target.dataset.photo, e.target.dataset.st, f); return; }
   if (e.target.matches('input[data-vcf]')) {
     const f = e.target.files && e.target.files[0], id = e.target.dataset.vcf, sid = e.target.dataset.st; if (!f) return;
     const cs = parseVcf(await f.text()); e.target.value = '';
@@ -1909,7 +1916,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 65;
+const APP_VERSION = 66;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
