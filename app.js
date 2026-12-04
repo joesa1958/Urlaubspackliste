@@ -837,8 +837,11 @@ function legsHtml(id) {
   const mins = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
   const plat = p => p ? ` <span class="legplat">Gl./Steig ${esc(p)}</span>` : '';
   return legs.map((x, n) => { const prev = legs[n - 1], chain = prev && prev.date && prev.date === x.date, gap = chain && mins(x.depTime) != null && mins(prev.arrTime) != null ? mins(x.depTime) - mins(prev.arrTime) : null;
-    return (chain ? `<div class="legxfer">${gap != null && gap >= 0 ? `Umstieg ${gap} Min.` : 'Umstieg'}</div>` : '') + (ed === x.id ? form(x) : `<div class="leg ${chain ? 'chained' : ''} ${legs[n + 1] && legs[n + 1].date === x.date ? 'chainnext' : ''}">
-      <div class="chead"><div><b>${I[legMode(x.mode)[2]] || ''} ${esc([chain ? '' : legDate(x.date), x.provider || legMode(x.mode)[1]].filter(Boolean).join(' · '))}</b></div><button class="iconbtn small" data-act="legEdit" data-leg="${x.id}" aria-label="Fahrt bearbeiten">${I.edit}</button></div>
+    const days = [...new Set(legs.map(y => y.date).filter(Boolean))], di = days.indexOf(x.date);
+    const dayLabel = di < 0 ? 'Ohne Datum' : di === 0 && days.length > 1 ? 'Hinreise' : di === days.length - 1 && days.length > 1 ? 'Rückreise' : '';
+    const dayHead = chain ? '' : `<div class="legday ${n ? '' : 'first'}">${esc([dayLabel, legDate(x.date)].filter(Boolean).join(' · '))}</div>`;
+    return dayHead + (chain ? `<div class="legxfer">${gap != null && gap >= 0 ? `Umstieg ${gap} Min.` : 'Umstieg'}</div>` : '') + (ed === x.id ? form(x) : `<div class="leg ${chain ? 'chained' : ''} ${legs[n + 1] && legs[n + 1].date === x.date ? 'chainnext' : ''}">
+      <div class="chead"><div><b>${I[legMode(x.mode)[2]] || ''} ${esc(x.provider || legMode(x.mode)[1])}</b></div><button class="iconbtn small" data-act="legEdit" data-leg="${x.id}" aria-label="Fahrt bearbeiten">${I.edit}</button></div>
       <div class="legline"><span class="legtime">${esc(x.depTime || '')}</span><span>${esc(x.dep || '–')}${plat(x.depPlat)}</span></div>
       <div class="legline"><span class="legtime">${esc(x.arrTime || '')}</span><span>${esc(x.arr || '–')}${plat(x.arrPlat)}</span></div>
       ${x.booking ? `<div class="tline">Buchungsnummer <b>${esc(x.booking)}</b></div>` : ''}
@@ -1831,7 +1834,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 52;
+const APP_VERSION = 53;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
