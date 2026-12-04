@@ -1197,7 +1197,7 @@ function vHome() {
       const thumb = trip ? tripPhoto(l.id) : '', cat = catLabel(gr);
       return `<a class="row" href="#/${trip ? 'reise' : 'liste'}/${l.id}" ${trip ? '' : `data-act="openList" data-l="${l.id}"`}>
         ${thumb ? `<span class="listicon thumb"><img src="${thumb}" alt=""></span>` : listIcon(l.icon, l.color)}
-        <span class="listtext">${cat ? `<span class="listcat" style="color:${FARBEN[l.color || 'grau'][1]}">${esc(cat)}</span>` : ''}<span class="listname">${esc(l.name)}</span><span class="liststat">${esc(stat)}</span></span>${dateBadge(L.date)}${I.chev}</a>`; };
+        <span class="listtext">${cat ? `<span class="listcat" style="color:${FARBEN[{ Event: 'violett', Kurzreise: 'rosa', Reise: 'blau' }[cat] || 'grau'][1]}">${esc(cat)}</span>` : ''}<span class="listname">${esc(l.name)}</span><span class="liststat">${esc(stat)}</span></span>${dateBadge(L.date)}${I.chev}</a>`; };
   const sec = (title, rows, cls = '') => rows ? `<section class="group ${cls}">${title ? `<div class="grouphead"><span class="grouptitle">${esc(title)}</span></div>` : ''}<div class="card">${rows}</div></section>` : '';
   const live = [], past = [];
   view.groups.filter(gr => !isArchive(gr)).forEach(gr => gr.lists.forEach(id => { if (!view.lists[id]) return; (tripPast(gr, id) ? past : live).push({ gr, id }); }));
@@ -2106,7 +2106,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 100;
+const APP_VERSION = 101;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
