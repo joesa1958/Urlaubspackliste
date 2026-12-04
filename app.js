@@ -822,6 +822,7 @@ async function openTripDoc(id, path) {
   try { const j = await dbxApi('files/get_temporary_link', { path }); if (w) w.location.href = j.link; else location.href = j.link; }
   catch (e) { if (w) w.close(); toast('Dokument nicht erreichbar – besteht eine Verbindung?'); }
 }
+const openCards = new Set(); // aufgeklappte leere Abschnitte
 let linkEdit = null; // 'sid:k' oder 'sid:neu'
 /* Links je Station: Bezeichnung + Adresse, angezeigt wird nur die Bezeichnung */
 function linksHtml(sid, T) {
@@ -1035,7 +1036,9 @@ function vStation(id, sid) {
   const link = u => esc(/^https?:/i.test(u) ? u : 'https://' + u);
   const fileRows = (fld, addLabel) => (T[fld] || []).map((d, k) => ed && docRen === d.path ? `<div class="tdoc tren"><input type="text" data-renin value="${esc(d.name.replace(/\.[^.]+$/, ''))}" autocomplete="off" enterkeyhint="done"><button class="smallbtn" data-act="fileRenSave" data-path="${esc(d.path)}">Speichern</button><button class="textbtn" data-act="fileRenNo">Abbrechen</button></div>` : `<div class="tdoc ${ed ? 'edit' : ''}"><button class="tdocopen" data-act="docOpen" data-f="${fld}" data-st="${sid}" data-k="${k}">${I.file || ''}<span>${esc(d.name)}</span></button>${ed && docRen !== d.path ? `<button class="iconbtn small" data-act="fileRen" data-path="${esc(d.path)}" aria-label="Umbenennen">${I.edit}</button>` : ''}${ed ? (docDel === fld + ':' + k ? `<button class="smallbtn" data-act="docDelYes" data-f="${fld}" data-st="${sid}" data-k="${k}">Wirklich löschen</button>` : `<button class="iconbtn small" data-act="docDel" data-f="${fld}" data-k="${k}" aria-label="Löschen">${I.trash}</button>`) : ''}${ed && fld === 'docs' && /\.pdf$/i.test(d.name) ? `<div class="tdocacts"><button class="textbtn" data-act="docFill" data-st="${sid}" data-k="${k}">Daten übernehmen</button></div>` : ''}</div>`).join('')
     + `<label class="tlink filebtn"><input type="file" multiple data-docs="${id}" data-f="${fld}" data-st="${sid}">${I.plus || '+'} ${addLabel}</label>`;
-  const fileCard = (fld, icon, title, addLabel) => tcard(icon, title, fileRows(fld, addLabel));
+  const fileCard = (fld, icon, title, addLabel) => fold(!(T[fld] || []).length, fld, icon, title, tcard(icon, title, fileRows(fld, addLabel)));
+  // leere Abschnitte nur andeuten: schmale Zeile, Antippen klappt sie auf
+  const fold = (empty, key, icon, title, html) => empty && !ed && !openCards.has(id + ':' + sid + ':' + key) ? `<button class="tfold" data-act="cardOpen" data-k="${id}:${sid}:${key}">${I[icon] || ''}<span>${title}</span><b>+</b></button>` : html;
   const parts = [];
   const fillBtn = `<button class="fillbtn" data-act="notesFill" data-st="${sid}">${I.note || ''} Aus Notizen übernehmen</button><p class="hint" style="margin:-4px 0 12px">${(L.trip || {}).notes ? `Füllt leere Felder aus den Notizen${multi ? ' der Reise' : ''}. Abweichungen werden nachgefragt.` : `Erst Text (z. B. aus der Buchungsmail) in die Notizen${multi ? ' der Reise' : ''} einfügen.`}</p>`;
   if (ed) parts.push(`<div class="fillwrap">${fillBtn}</div>`);
@@ -1043,10 +1046,10 @@ function vStation(id, sid) {
   if (ed && multi) parts.push(tcard('mappin', 'Station', inp('name', 'Name der Station', 'text', 'z. B. Hamburg') + `<button class="kindbtn ${main && main.id === sid ? 'task' : ''}" data-act="mainStation" data-st="${sid}">★ Hauptstation${main && main.id === sid ? '' : ' machen'}</button>`));
   if (ed) parts.push(tcard('cal', 'Zeitraum', `<div class="trow2"><label class="tfield"><span>${multi ? 'Anreise' : 'Abreise'}</span><input type="date" data-st="${sid}" data-trip="from" value="${esc(T.from || '')}"></label><label class="tfield"><span>${multi ? 'Abreise' : 'Rückkehr'}</span><input type="date" data-st="${sid}" data-trip="to" value="${esc(T.to || '')}"></label></div>`));
   // Zieladresse: wohin es geht – Privatadresse (z. B. Familie) oder Unterkunft
-  parts.push(tcard('mappin', 'Ort', ed ? inp('host', 'Bei wem / Unterkunft', 'text', 'z. B. bei Familie Muster, Hotel …') + `<label class="tfield"><span>Adresse</span><textarea rows="2" class="tarea" data-st="${sid}" data-trip="place" placeholder="Straße Hausnummer, PLZ Ort" enterkeyhint="done">${esc(T.place || '')}</textarea></label>`
+  parts.push(fold(!T.place && !T.host, 'ort', 'mappin', 'Ort', tcard('mappin', 'Ort', ed ? inp('host', 'Bei wem / Unterkunft', 'text', 'z. B. bei Familie Muster, Hotel …') + `<label class="tfield"><span>Adresse</span><textarea rows="2" class="tarea" data-st="${sid}" data-trip="place" placeholder="Straße Hausnummer, PLZ Ort" enterkeyhint="done">${esc(T.place || '')}</textarea></label>`
     : T.place ? `${map}${!T.lat ? `<button class="textbtn" data-act="geoRetry" data-st="${sid}" style="padding-left:0">Karte suchen</button>` : ''}${T.host ? `<div class="thost">${esc(T.host)}</div>` : ''}<div class="tplace">${esc(T.place)}</div><a class="tlink" href="${apple}" target="_blank" rel="noopener">${I.mappin || ''}In Apple Karten</a>`
-    : `${T.host ? `<div class="thost">${esc(T.host)}</div>` : ''}<button class="tlink tadd" data-act="tripEdit" data-st="${sid}">${I.plus || '+'} Adresse eintragen</button>`));
-  parts.push(legsCard(id, sid, `<div class="legdocs">${fileRows('travelDocs', 'Ticket hinzufügen (z. B. Fähre, Parken)')}</div>`));
+    : `${T.host ? `<div class="thost">${esc(T.host)}</div>` : ''}<button class="tlink tadd" data-act="tripEdit" data-st="${sid}">${I.plus || '+'} Adresse eintragen</button>`)));
+  parts.push(fold(!travelOf(id, sid) && !stLegs(id, sid).length && !(T.travelDocs || []).length, 'legs', 'train', 'Anreise &amp; Rückreise', legsCard(id, sid, `<div class="legdocs">${fileRows('travelDocs', 'Ticket hinzufügen (z. B. Fähre, Parken)')}</div>`)));
   if (ed || T.url || T.accom || T.guest || T.breakfast || T.booking || T.room || T.price || T.phone || T.email || T.contact) parts.push(tcard('ticket', 'Buchung', ed
     ? inp('room', 'Zimmer / Kategorie', 'text', 'z. B. Doppelzimmer mit Balkon') + `<label class="tcheck"><input type="checkbox" data-st="${sid}" data-trip="breakfast" ${T.breakfast ? 'checked' : ''}><span>mit Frühstück</span></label>` + inp('contact', 'Kontaktperson', 'text', 'Name') + inp('accom', 'Unterkunft (Webseite)', 'url', 'https://…') + inp('url', 'Buchungsseite (Webseite)', 'url', 'https://…') + inp('guest', 'Gäste-App (Link)', 'url', 'https://…') + inp('booking', 'Buchungsnummer') + inp('price', 'Gesamtpreis', 'text', 'EUR 1.234,-') + inp('phone', 'Telefon', 'tel') + inp('email', 'E-Mail', 'email')
     : `${T.accom ? `<a class="tlink" href="${link(T.accom)}" target="_blank" rel="noopener">${I.link || ''}Unterkunft ansehen</a>` : ''}
@@ -1061,11 +1064,12 @@ function vStation(id, sid) {
        ${T.email ? `<a class="tlink" href="mailto:${esc(T.email)}">${I.mail || ''}${esc(T.email)}</a>` : ''}`));
   parts.push(fileCard('docs', 'file', 'Reiseunterlagen', 'Unterlage hinzufügen'));
   // Notizen direkt nach den Reiseunterlagen (bei einer Station: Notizen der Reise, sonst eigene je Station)
-  if (!multi) parts.push(tripNotes(L.trip || {}));
-  else parts.push(tcard('note', 'Notizen', `<textarea class="tnotesview" data-st="${sid}" data-trip="notes" rows="1" placeholder="Notiz zu dieser Station …" aria-label="Notizen">${esc(T.notes || '')}</textarea>`)); // eigene Notizen je Station
+  const notesTxt = multi ? T.notes : (L.trip || {}).notes;
+  if (!multi) parts.push(fold(!notesTxt, 'notes', 'note', 'Notizen', tripNotes(L.trip || {})));
+  else parts.push(fold(!notesTxt, 'notes', 'note', 'Notizen', tcard('note', 'Notizen', `<textarea class="tnotesview" data-st="${sid}" data-trip="notes" rows="1" placeholder="Notiz zu dieser Station …" aria-label="Notizen">${esc(T.notes || '')}</textarea>`))); // eigene Notizen je Station
   parts.push(fileCard('tickets', 'admit', 'Ausflüge &amp; Eintritt', 'Ausflug oder Eintritt hinzufügen'));
-  parts.push(tcard('link', 'Links', linksHtml(sid, T)));
-  parts.push(tcard('user', 'Kontakte', contactsHtml(id, sid, T)));
+  parts.push(fold(!(T.links || []).length, 'links', 'link', 'Links', tcard('link', 'Links', linksHtml(sid, T))));
+  parts.push(fold(!(T.contacts || []).length, 'contacts', 'user', 'Kontakte', tcard('user', 'Kontakte', contactsHtml(id, sid, T))));
   if (!multi) parts.push(...tripCommon(id, m, false));
   if (ed && multi) parts.push(stDelBtn(sid));
   if (!multi) parts.push(`<button class="tlink tadd" data-act="addStation" style="border:0;background:none;padding:4px">${I.plus || '+'} Weitere Station hinzufügen (z. B. Zwischenstopp)</button>`);
@@ -1787,6 +1791,8 @@ document.addEventListener('click', e => {
     case 'fileRen': docRen = el.dataset.path; docDel = null; render(); setTimeout(() => { const i = document.querySelector('[data-renin]'); if (i) { i.focus(); i.select(); } }, 50); break;
     case 'fileRenNo': docRen = null; render(); break;
     case 'linkEdit': linkEdit = el.dataset.st + ':' + el.dataset.k; render(); setTimeout(() => { const i = document.querySelector('[data-lk="t"]'); if (i && !i.value) i.focus(); }, 50); break;
+    case 'cardOpen': { openCards.add(el.dataset.k); render(); const k = el.dataset.k.split(':').pop();
+      if (k === 'notes') setTimeout(() => { const t = document.querySelector('textarea.tnotesview'); if (t) t.focus(); }, 50); break; }
     case 'linkCancel': linkEdit = null; render(); break;
     case 'linkSave': case 'linkDel': {
       const T = stationsOf(id).find(y => y.id === el.dataset.st) || {}, links = [...(T.links || [])], k = el.dataset.k;
@@ -2011,7 +2017,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 82;
+const APP_VERSION = 83;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

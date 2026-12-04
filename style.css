@@ -429,3 +429,7 @@ textarea.tnotesview:focus { background: var(--bg); border-radius: 8px; box-shado
 .travelsw .kindbtn { white-space: nowrap; padding-left: 8px; padding-right: 8px; gap: 5px; flex: 1 1 auto; }
 .tnotelinks { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 4px; }
 .cnote a { color: var(--accent-dark, var(--accent)); text-decoration: underline; word-break: break-all; }
+.tfold { display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; margin: 0 0 10px; padding: 9px 16px; border: 1px dashed color-mix(in srgb, var(--accent) 35%, transparent); border-radius: 14px; background: transparent; color: var(--muted); font: inherit; font-size: 15px; font-weight: 600; text-align: left; cursor: pointer; opacity: .85; }
+.tfold svg { width: 18px; height: 18px; color: var(--accent); opacity: .7; }
+.tfold span { flex: 1; }
+.tfold b { color: var(--accent); font-size: 20px; font-weight: 500; line-height: 1; }
