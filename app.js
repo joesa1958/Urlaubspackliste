@@ -794,6 +794,7 @@ async function fillFromText(id, sid, text, source) {
     const names = ev ? { from: 'Datum', start: 'Beginn', entry: 'Einlass', seats: 'Plätze', host: 'Veranstaltungsort', place: 'Adresse', booking: 'Bestellnummer', price: 'Preis' }
       : { place: 'Ort', from: multi ? 'Anreise' : 'Abreise', to: multi ? 'Abreise' : 'Rückkehr', room: 'Zimmer', contact: 'Kontaktperson', booking: 'Buchungsnummer', price: 'Gesamtpreis', phone: 'Telefon', email: 'E-Mail', accom: 'Unterkunft', url: 'Buchungsseite' };
     if (ev && x.start && !x.entry && !T.start && T.entry === x.start) { patch.entry = ''; got.push('Uhrzeit von Einlass nach Beginn'); } // Zeit stand versehentlich bei Einlass
+    if (x.price && T.price && T.price !== x.price && sameVal('price', T.price, x.price)) { patch.price = x.price; got.push('Preis-Schreibweise'); } // gleicher Betrag, nur Schreibweise angleichen
     Object.keys(names).forEach(k => { if (!x[k]) return; if (!T[k]) { patch[k] = x[k]; got.push(names[k]); } else if (!sameVal(k, T[k], x[k])) diff.push({ k, label: names[k], old: T[k], neu: x[k] }); });
     if (multi && x.hotel && (!T.name || T.name === 'Neue Station')) { const city = (x.place || '').match(/\d{5}\s+([^,]+)$/); patch.name = city ? city[1].trim() : x.hotel; got.unshift('Name'); }
     if (got.length) { commit({ t: 'setStation', l: id, s: sid, patch }); if (patch.place) geocode(id, sid, patch.place, true); toast(`Aus ${source === 'Notizen' ? 'den Notizen' : 'dem PDF'} übernommen: ` + got.join(', ')); }
@@ -843,6 +844,13 @@ function linksHtml(sid, T) {
     + (linkEdit === sid + ':neu' ? form({}, 'neu') : `<button class="tlink tadd" data-act="linkEdit" data-st="${sid}" data-k="neu">${I.plus || '+'} Link hinzufügen</button>`);
 }
 let docDel = null, docRen = null; // docRen = Pfad der Datei, die gerade umbenannt wird
+/* Beträge einheitlich: „130,87“, „€ 130,87“, „130.87 EUR“ → „EUR 130,87“; „89,00“ → „EUR 89,-“; anderer Text bleibt */
+function fmtPrice(v) {
+  const m = String(v || '').trim().match(/^(?:EUR|€)?\s*(\d{1,3}(?:\.\d{3})*|\d+)(?:[,.](\d{1,2}|-))?\s*(?:EUR|€|Euro)?$/i);
+  if (!m) return String(v || '').trim();
+  const c = !m[2] || m[2] === '-' || /^0+$/.test(m[2]) ? '-' : m[2].padEnd(2, '0');
+  return `EUR ${m[1]},${c}`;
+}
 /* Termin-Felder aus einer Ticket-Bestätigung (z. B. Eventim) lesen */
 function parseEvent(txt) {
   const out = {}, t = txt.replace(/\r/g, '').replace(/[ \t\u00a0]+/g, ' ');
@@ -2006,7 +2014,7 @@ document.addEventListener('change', async e => {
   if (e.target.matches('input[data-docs]')) { const fs = [...(e.target.files || [])]; e.target.value = ''; if (fs.length) addTripDocs(e.target.dataset.docs, e.target.dataset.st, fs, e.target.dataset.f || 'docs'); return; }
   if (e.target.matches('[data-st][data-trip]')) {
     const r = route(); if (!view.lists[r.id]) return;
-    const f = e.target.dataset.trip, v = e.target.type === 'checkbox' ? (e.target.checked ? '1' : '') : (e.target.value || '').trim().replace(f === 'place' ? /\s*\n+\s*/g : /$^/, ', '), sid = e.target.dataset.st, T = stationsOf(r.id).find(y => y.id === sid) || {};
+    const f = e.target.dataset.trip, v0 = e.target.type === 'checkbox' ? (e.target.checked ? '1' : '') : (e.target.value || '').trim().replace(f === 'place' ? /\s*\n+\s*/g : /$^/, ', '), v = f === 'price' ? fmtPrice(v0) : v0, sid = e.target.dataset.st, T = stationsOf(r.id).find(y => y.id === sid) || {};
     if (v === (T[f] || '')) return;
     const patch = { [f]: v }; if (f === 'place') { patch.lat = ''; patch.lon = ''; }
     commit({ t: 'setStation', l: r.id, s: sid, patch });
@@ -2091,7 +2099,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 91;
+const APP_VERSION = 92;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
