@@ -825,7 +825,7 @@ function parseNotes(txt, tripName) {
   return out;
 }
 let tripEdit = null; const geoTried = new Set();
-const ST_FIELDS = ['name', 'host', 'room', 'contact', 'contacts', 'place', 'lat', 'lon', 'url', 'accom', 'guest', 'booking', 'price', 'phone', 'email', 'photo', 'docs', 'tickets', 'to'];
+const ST_FIELDS = ['name', 'host', 'room', 'contact', 'contacts', 'place', 'lat', 'lon', 'url', 'accom', 'guest', 'booking', 'price', 'phone', 'email', 'photo', 'docs', 'tickets', 'to', 'travel'];
 /* Stationen einer Reise (ältere Reisen ohne Stationsliste gelten als eine Station „s0“) */
 function stationsOf(id) {
   const L = view.lists[id] || {}, T = L.trip || {};
@@ -838,17 +838,27 @@ function mainStation(id) {
   return S.find(x => x.id === T.main) || S.slice().sort((a, b) => days(b) - days(a))[0];
 }
 const nights = x => { const a = dParts(x.from), b = dParts(x.to); if (!a || !b) return ''; const n = Math.round((new Date(b[0], b[1] - 1, b[2]) - new Date(a[0], a[1] - 1, a[2])) / 864e5); return n > 0 ? `${n} ${n === 1 ? 'Nacht' : 'Nächte'}` : ''; };
-const legsCard = id => tcard('train', 'Anreise &amp; Rückreise', travelSwitch(id) + legsHtml(id)); // steht ganz oben: so beginnt die Reise
-/* Schalter: Anreise mit dem Auto oder mit Bahn & Bus (L.trip.travel = 'auto' | 'oev'; ohne Angabe: 'oev', wenn schon Fahrten eingetragen sind) */
-const travelOf = id => ((view.lists[id] || {}).trip || {}).travel || (legsOf(id).length ? 'oev' : '');
-function travelSwitch(id) {
-  const t = travelOf(id), b = (k, ic, l) => `<button class="kindbtn ${t === k ? 'task' : ''}" data-act="travel" data-tv="${k}">${I[ic] || ''} ${l}</button>`;
+/* Anreise gehört zur Station: jede Fahrt hat st (Station); ohne st wird sie nach Datum zugeordnet
+   (vor/ab Anreise einer Station → diese Station, Rückreise → letzte Station). */
+function legStation(id, x) {
+  const S = stationsOf(id); if (x.st && S.some(y => y.id === x.st)) return x.st;
+  let r = S[0].id; if (x.date) S.forEach(y => { if (y.from && y.from <= x.date) r = y.id; });
+  return r;
+}
+const stLegs = (id, sid) => legsOf(id).filter(x => legStation(id, x) === sid);
+const legsCard = (id, sid) => { const S = stationsOf(id), last = S[S.length - 1].id === sid;
+  return tcard('train', S.length > 1 && !last ? 'Anreise' : 'Anreise &amp; Rückreise', travelSwitch(id, sid) + legsHtml(id, sid)); };
+/* Schalter je Station: Anreise mit dem Auto oder mit Bahn & Bus (Station.travel, sonst Reise.travel; ohne Angabe 'oev', wenn Fahrten da sind) */
+const travelOf = (id, sid) => (stationsOf(id).find(y => y.id === sid) || {}).travel || ((view.lists[id] || {}).trip || {}).travel || (stLegs(id, sid).length ? 'oev' : '');
+function travelSwitch(id, sid) {
+  const t = travelOf(id, sid), b = (k, ic, l) => `<button class="kindbtn ${t === k ? 'task' : ''}" data-act="travel" data-st="${sid}" data-tv="${k}">${I[ic] || ''} ${l}</button>`;
   let body = '';
   if (t === 'auto') {
-    const st = stationsOf(id).find(x => x.place) || {};
-    const to = st.lat != null ? `${st.lat},${st.lon}` : encodeURIComponent(st.place || '');
+    const S = stationsOf(id), n = S.findIndex(y => y.id === sid), st = S[n] || {}, prev = n > 0 ? S[n - 1] : null;
+    const pt = x => x.lat != null ? `${x.lat},${x.lon}` : encodeURIComponent(x.place || '');
+    const from = prev && prev.place ? `saddr=${pt(prev)}&` : '';
     body = st.place
-      ? `<div class="legsearch"><a class="tlink" href="https://maps.apple.com/?daddr=${to}&dirflg=d" target="_blank" rel="noopener">${I.route || ''}Route zu ${esc(st.place)} in Apple Karten</a></div>`
+      ? `<div class="legsearch"><a class="tlink" href="https://maps.apple.com/?${from}daddr=${pt(st)}&dirflg=d" target="_blank" rel="noopener">${I.route || ''}Route ${prev && prev.place ? `von ${esc(prev.name || 'vorher')} ` : ''}in Apple Karten</a></div>`
       : `<div class="cnote" style="margin-bottom:10px">Für die Route bitte beim Ort die Adresse eintragen.</div>`;
   }
   return `<div class="legmodes travelsw">${b('auto', 'van', 'Mit dem Auto')}${b('oev', 'train', 'Bahn &amp; Bus')}</div>${body}`;
@@ -863,12 +873,12 @@ const legsOf = id => ((view.lists[id] || {}).trip || {}).legs || [];
 const legSort = a => a.slice().sort((x, y) => ((x.date || '9') + (x.depTime || '')) < ((y.date || '9') + (y.depTime || '')) ? -1 : 1);
 let legEdit = null; // { id, k } – k = Fahrt-id oder 'neu'
 const LEG_FIELDS = [['date', 'Datum', 'date', ''], ['dep', 'Ab (Ort)', 'text', 'z. B. Berlin-Spandau'], ['depTime', 'Abfahrt', 'time', ''], ['arr', 'An (Ort)', 'text', 'z. B. Hamburg Hbf'], ['arrTime', 'Ankunft', 'time', ''], ['provider', 'Anbieter oder Linie', 'text', 'z. B. FlixTrain, U3, Bus 134'], ['depPlat', 'Gleis/Steig ab', 'text', 'z. B. 3'], ['arrPlat', 'Gleis/Steig an', 'text', 'z. B. 12'], ['city', 'Stadt (für die Verbindungssuche)', 'text', 'z. B. Berlin, Hamburg'], ['booking', 'Buchungsnummer', 'text', ''], ['note', 'Notiz', 'text', 'z. B. Wagen 5, Platz 23']];
-function legsHtml(id) {
+function legsHtml(id, sid) {
   if (legsOf(id).some(x => x.dep && x.arr && (x.depLat == null || x.arrLat == null))) setTimeout(() => legGeo(id), 300);
-  const legs = legSort(legsOf(id).filter(x => travelOf(id) !== 'auto' || ['auto', 'faehre', 'sonst'].includes(x.mode))), ed = legEdit && legEdit.id === id ? legEdit.k : null;
+  const auto = travelOf(id, sid) === 'auto', legs = legSort(stLegs(id, sid).filter(x => !auto || ['auto', 'faehre', 'sonst'].includes(x.mode))), ed = legEdit && legEdit.id === id ? legEdit.k : null;
   const f = (x, [k, l, t, ph]) => `<label class="tfield"><span>${l}</span><input type="${t}" data-lf="${k}" value="${esc(x[k] || '')}" placeholder="${ph}" autocomplete="off"></label>`;
   const form = x => `<div class="cform">
-      <div class="tfield"><span>Verkehrsmittel</span><div class="legmodes">${LEG_MODES.map(([k, l, ic]) => `<button class="kindbtn ${((x.mode || 'zug') === k) ? 'task' : ''}" data-act="legMode" data-mode="${k}">${I[ic] || ''} ${l}</button>`).join('')}</div><input type="hidden" data-lf="mode" value="${esc(x.mode || 'zug')}"></div>
+      <div class="tfield"><span>Verkehrsmittel</span><div class="legmodes">${LEG_MODES.map(([k, l, ic]) => `<button class="kindbtn ${((x.mode || (auto ? 'faehre' : 'zug')) === k) ? 'task' : ''}" data-act="legMode" data-mode="${k}">${I[ic] || ''} ${l}</button>`).join('')}</div><input type="hidden" data-lf="mode" value="${esc(x.mode || (auto ? 'faehre' : 'zug'))}"></div>
       ${f(x, LEG_FIELDS[0])}
       <div class="trow2">${f(x, LEG_FIELDS[1])}${f(x, LEG_FIELDS[2])}</div>
       <div class="trow2">${f(x, LEG_FIELDS[3])}${f(x, LEG_FIELDS[4])}</div>
@@ -876,7 +886,7 @@ function legsHtml(id) {
       <div class="trow2">${f(x, LEG_FIELDS[6])}${f(x, LEG_FIELDS[7])}</div>
       ${LEG_FIELDS.slice(8).map(y => f(x, y)).join('')}
       ${(x.files || []).map((d, n) => `<div class="tdoc"><span class="tdocopen">${I.file || ''}<span>${esc(d.name)}</span></span><button class="textbtn" data-act="legFileDel" data-leg="${x.id}" data-k="${n}">Entfernen</button></div>`).join('')}
-      <div class="diffbtns"><button class="secondary" data-act="legCancel">Abbrechen</button><button class="primary" data-act="legSave" data-leg="${x.id || ''}">Speichern</button></div>
+      <div class="diffbtns"><button class="secondary" data-act="legCancel">Abbrechen</button><button class="primary" data-act="legSave" data-leg="${x.id || ''}" data-st="${sid}">Speichern</button></div>
       ${x.id ? `<button class="textbtn" data-act="legDel" data-leg="${x.id}" style="color:#B91C1C;margin-top:6px">Fahrt löschen</button>` : ''}</div>`;
   const mins = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
   const plat = p => p ? ` <span class="legplat">Gl./Steig ${esc(p)}</span>` : '';
@@ -893,7 +903,7 @@ function legsHtml(id) {
       ${legSearch(x)}
       ${(x.files || []).map((d, n) => `<div class="tdoc"><button class="tdocopen" data-act="legFileOpen" data-leg="${x.id}" data-k="${n}">${I.file || ''}<span>${esc(d.name)}</span></button></div>`).join('')}
       ${x.mode === 'nah' || x.mode === 'fuss' ? '' : `<label class="tlink filebtn"><input type="file" multiple data-legfile="${id}" data-leg="${x.id}">${I.plus || '+'} Datei anhängen (z. B. Boarding-Pass)</label>`}</div>`); }).join('')
-    + (ed === 'neu' ? form({}) : `<button class="tlink tadd" data-act="legEdit" data-leg="neu">${I.plus || '+'} Fahrt hinzufügen</button>`);
+    + (ed === 'neu' ? form({}) : auto ? '' : `<button class="tlink tadd" data-act="legEdit" data-leg="neu">${I.plus || '+'} Fahrt hinzufügen</button>`); // beim Auto nicht nötig: Apple Karten plant auch die Fähre
 }
 /* Verbindung in Apple Karten öffnen (Start und Ziel vorbelegt, Verkehrsmittel: öffentlich).
    BVG-Fahrinfo und hvv-App lassen sich nicht zuverlässig mit Start/Ziel/Zeit aufrufen. */
@@ -968,7 +978,7 @@ function vTripOverview(id) {
     return `<a class="tst ${past ? 'past' : ''}" href="#/reise/${id}/${x.id}"><span class="tstdot"></span><span class="tstline"></span>
       <span class="tsttext"><span class="tstname">${esc(x.name || 'Station')}${ms ? ' <span class="tstmain" title="Hauptstation">★</span>' : ''}</span>
       <span class="tstsub">${[rangeText(x.from, x.to), nights(x), x.place].filter(Boolean).map(esc).join(' · ') || 'noch ohne Angaben'}</span></span>${I.chev}</a>`; }).join('');
-  const parts = [legsCard(id), tcard('mappin', 'Stationen', rows + `<button class="tlink tadd" data-act="addStation">${I.plus || '+'} Station hinzufügen</button>`, 'tstations'), ...tripCommon(id, m)];
+  const parts = [tcard('mappin', 'Stationen', rows + `<button class="tlink tadd" data-act="addStation">${I.plus || '+'} Station hinzufügen</button>`, 'tstations'), ...tripCommon(id, m)];
   return `<div class="screen">
     ${heroHtml(tripPhoto(id), m.color, '#/', 'Reisen', m.name, L.date ? `${rangeText(L.date, T.to)}${rel ? ` · <b>${rel}</b>` : ''}` : '', '')}
     <main class="content">${parts.join('')}</main>
@@ -993,7 +1003,7 @@ function vStation(id, sid) {
   parts.push(tcard('mappin', 'Ort', ed ? inp('host', 'Bei wem / Unterkunft', 'text', 'z. B. bei Familie Muster, Hotel …') + `<label class="tfield"><span>Adresse</span><textarea rows="2" class="tarea" data-st="${sid}" data-trip="place" placeholder="Straße Hausnummer, PLZ Ort" enterkeyhint="done">${esc(T.place || '')}</textarea></label>`
     : T.place ? `${map}${!T.lat ? `<button class="textbtn" data-act="geoRetry" data-st="${sid}" style="padding-left:0">Karte suchen</button>` : ''}${T.host ? `<div class="thost">${esc(T.host)}</div>` : ''}<div class="tplace">${esc(T.place)}</div><a class="tlink" href="${apple}" target="_blank" rel="noopener">${I.mappin || ''}In Apple Karten</a>`
     : `${T.host ? `<div class="thost">${esc(T.host)}</div>` : ''}<button class="tlink tadd" data-act="tripEdit" data-st="${sid}">${I.plus || '+'} Adresse eintragen</button>`));
-  if (!multi) parts.push(legsCard(id));
+  parts.push(legsCard(id, sid));
   if (ed || T.url || T.accom || T.guest || T.booking || T.room || T.price || T.phone || T.email || T.contact) parts.push(tcard('ticket', 'Buchung', ed
     ? inp('room', 'Zimmer / Kategorie', 'text', 'z. B. Doppelzimmer mit Balkon') + inp('contact', 'Kontaktperson', 'text', 'Name') + inp('accom', 'Unterkunft (Webseite)', 'url', 'https://…') + inp('url', 'Buchungsseite (Webseite)', 'url', 'https://…') + inp('guest', 'Gäste-App (Link)', 'url', 'https://…') + inp('booking', 'Buchungsnummer') + inp('price', 'Gesamtpreis', 'text', 'EUR 1.234,-') + inp('phone', 'Telefon', 'tel') + inp('email', 'E-Mail', 'email')
     : `${T.accom ? `<a class="tlink" href="${link(T.accom)}" target="_blank" rel="noopener">${I.link || ''}Unterkunft ansehen</a>` : ''}
@@ -1681,13 +1691,13 @@ document.addEventListener('click', e => {
     case 'cCancel': cEdit = null; render(); break;
     case 'legEdit': legEdit = { id, k: el.dataset.leg }; render(); break;
     case 'legCancel': legEdit = null; render(); break;
-    case 'travel': { commit({ t: 'setTrip', l: id, patch: { travel: el.dataset.tv } }); break; }
+    case 'travel': { commit({ t: 'setStation', l: id, s: el.dataset.st, patch: { travel: el.dataset.tv } }); break; }
     case 'legMode': { const box = el.closest('.cform'); box.querySelector('[data-lf="mode"]').value = el.dataset.mode; box.querySelectorAll('[data-act="legMode"]').forEach(b => b.classList.toggle('task', b === el)); break; }
     case 'legSave': {
       const box = el.closest('.cform'), x = {}; box.querySelectorAll('[data-lf]').forEach(i => { const v = i.value.trim(); if (v) x[i.dataset.lf] = v; });
       if (!x.date && !x.dep && !x.arr) { toast('Bitte mindestens Datum oder Ort eintragen'); break; }
       const legs = legsOf(id), old = legs.find(y => y.id === el.dataset.leg);
-      const nx = { ...x, id: old ? old.id : 'f-' + uid() }; if (old && old.files) nx.files = old.files;
+      const nx = { ...x, id: old ? old.id : 'f-' + uid() }; if (old && old.files) nx.files = old.files; nx.st = old ? legStation(id, old) : el.dataset.st;
       legEdit = null; commit({ t: 'setLeg', l: id, id: nx.id, leg: nx }); toast('Fahrt gespeichert'); break;
     }
     case 'legDel': {
@@ -1931,7 +1941,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 67;
+const APP_VERSION = 68;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
