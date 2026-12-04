@@ -408,3 +408,4 @@ textarea.tnotesview:focus { background: var(--bg); border-radius: 8px; box-shado
 .tcard .tch { margin: 0 -16px 10px; padding: 11px 16px; background: var(--accent); color: #fff; font-size: 17px; font-weight: 700; letter-spacing: 0; text-transform: none; }
 .tcard .tch svg { color: #fff; width: 20px; height: 20px; }
 .tcard .legday.first { margin-top: -10px; border-top: 0; }
+.thost { font-size: 17px; font-weight: 700; margin: 4px 0 2px; }
