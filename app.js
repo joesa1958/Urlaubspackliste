@@ -1064,7 +1064,7 @@ function vStation(id, sid) {
   const m = meta(id), L = view.lists[id], S = stationsOf(id), multi = S.length > 1;
   const T = S.find(x => x.id === sid) || S[0]; sid = T.id;
   const ed = tripEdit === id + ':' + sid, main = mainStation(id), ev = isEvent(id); // ev: Termin ohne Reise
-  const inp = (f, label, type = 'text', ph = '') => `<label class="tfield"><span>${label}</span><input type="${type}" data-st="${sid}" data-trip="${f}" value="${esc(T[f] || '')}" placeholder="${ph}" autocomplete="off"></label>`;
+  const inp = (f, label, type = 'text', ph = '') => `<label class="tfield"><span>${label}</span><input type="${type}" data-st="${sid}" data-trip="${f}" value="${esc(f === 'price' ? fmtPrice(T[f]) : T[f] || '')}" placeholder="${ph}" autocomplete="off"></label>`;
   const apple = T.place ? `https://maps.apple.com/?address=${encodeURIComponent(T.place)}&q=${encodeURIComponent(T.place)}${T.lat ? `&ll=${T.lat},${T.lon}` : ''}` : '';
   const map = T.lat ? `<a class="tmap" href="${apple}" target="_blank" rel="noopener" aria-label="Ort in Apple Karten öffnen"><iframe src="https://www.openstreetmap.org/export/embed.html?bbox=${T.lon - 0.04},${T.lat - 0.018},${T.lon + 0.04},${T.lat + 0.018}&layer=mapnik&marker=${T.lat},${T.lon}" loading="lazy" tabindex="-1" title="Karte"></iframe></a>` : '';
   const link = u => esc(/^https?:/i.test(u) ? u : 'https://' + u);
@@ -1100,13 +1100,13 @@ function vStation(id, sid) {
        ${T.room ? `<div class="tline">Zimmer <b>${esc(T.room)}</b></div>` : ''}
        ${T.breakfast ? `<div class="tline">Frühstück <b>inklusive</b></div>` : ''}
        ${T.booking ? `<div class="tline">Buchungsnummer <b>${esc(T.booking)}</b></div>` : ''}
-       ${T.price ? `<div class="tline">Gesamtpreis <b>${esc(T.price)}</b></div>` : ''}
+       ${T.price ? `<div class="tline">Gesamtpreis <b>${esc(fmtPrice(T.price))}</b></div>` : ''}
        ${T.contact ? `<div class="tline">Kontaktperson <b>${esc(T.contact)}</b></div>` : ''}
        ${T.phone ? `<a class="tlink" href="tel:${esc(T.phone.replace(/[^\d+]/g, ''))}">${I.phone || ''}${esc(T.phone)} anrufen</a>` : ''}
        ${T.email ? `<a class="tlink" href="mailto:${esc(T.email)}">${I.mail || ''}${esc(T.email)}</a>` : ''}`));
   // Termine: Plätze, Bestellnummer und Preis stehen bei den Tickets
   const tkInfo = ed ? `<label class="tfield"><span>Plätze</span><textarea rows="2" class="tarea" data-st="${sid}" data-trip="seats" placeholder="z. B. Block A, Reihe 12, Platz 7\nBlock A, Reihe 12, Platz 8">${esc(T.seats || '')}</textarea></label>` + inp('booking', 'Bestellnummer') + inp('price', 'Preis', 'text', 'EUR 89,-')
-    : tlines([['Plätze', T.seats], ['Bestellnummer', T.booking], ['Preis', T.price]]);
+    : tlines([['Plätze', T.seats], ['Bestellnummer', T.booking], ['Preis', T.price && fmtPrice(T.price)]]);
   parts.push(ev ? fold(!(T.docs || []).length && !T.seats && !T.booking && !T.price, 'docs', 'admit', 'Tickets', tcard('admit', 'Tickets', tkInfo + fileRows('docs', 'Ticket hinzufügen'))) : fileCard('docs', 'file', 'Reiseunterlagen', 'Unterlage hinzufügen'));
   // Notizen direkt nach den Reiseunterlagen (bei einer Station: Notizen der Reise, sonst eigene je Station)
   const notesTxt = multi ? T.notes : (L.trip || {}).notes;
@@ -1335,7 +1335,7 @@ function evIcs(id) {
   const now = new Date(), stamp = `${now.getUTCFullYear()}${p2(now.getUTCMonth() + 1)}${p2(now.getUTCDate())}T${p2(now.getUTCHours())}${p2(now.getUTCMinutes())}00Z`;
   const when = tm ? [`DTSTART:${f(new Date(y, mo - 1, d, +tm[1], +tm[2]))}`, `DTEND:${f(new Date(y, mo - 1, d, +tm[1] + 3, +tm[2]))}`]
     : [`DTSTART;VALUE=DATE:${T.from.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${f(new Date(y, mo - 1, d + 1)).slice(0, 8)}`];
-  const info = [T.start && T.entry && `Einlass ${T.entry} Uhr`, T.seats && `Plätze:\n${T.seats}`, T.booking && `Bestellnummer: ${T.booking}`, T.price && `Preis: ${T.price}`].filter(Boolean).join('\n');
+  const info = [T.start && T.entry && `Einlass ${T.entry} Uhr`, T.seats && `Plätze:\n${T.seats}`, T.booking && `Bestellnummer: ${T.booking}`, T.price && `Preis: ${fmtPrice(T.price)}`].filter(Boolean).join('\n');
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//joesa1958//Reisen//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
     `UID:${id}-${T.from}@joesa1958.github.io`, `DTSTAMP:${stamp}`, ...when, `SUMMARY:${e(name)}`,
     ...(T.place || T.host ? [`LOCATION:${e([T.host, T.place].filter(Boolean).join(', '))}`] : []), ...(info ? [`DESCRIPTION:${e(info)}`] : []),
@@ -2099,7 +2099,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 92;
+const APP_VERSION = 93;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
