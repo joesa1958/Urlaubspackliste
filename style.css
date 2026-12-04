@@ -403,3 +403,8 @@ textarea.tnotesview:focus { background: var(--bg); border-radius: 8px; box-shado
 .legday.first { margin-top: 4px; }
 .tplpick { display: flex; flex-wrap: wrap; gap: 8px; }
 .legsearch { display: flex; flex-direction: column; }
+/* Reise-Seite: Abschnittsüberschrift als kräftiger Balken in der Reisefarbe */
+.tcard { padding-top: 0; overflow: hidden; }
+.tcard .tch { margin: 0 -16px 10px; padding: 11px 16px; background: var(--accent); color: #fff; font-size: 17px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.tcard .tch svg { color: #fff; width: 20px; height: 20px; }
+.tcard .legday.first { margin-top: -10px; border-top: 0; }
