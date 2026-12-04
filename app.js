@@ -793,6 +793,7 @@ async function fillFromText(id, sid, text, source) {
     const ev = isEvent(id), x = ev ? parseEvent(text) : parseNotes(text, T.name || meta(id).name), patch = {}, got = [], diff = [];
     const names = ev ? { from: 'Datum', start: 'Beginn', entry: 'Einlass', seats: 'Plätze', host: 'Veranstaltungsort', place: 'Adresse', booking: 'Bestellnummer', price: 'Preis' }
       : { place: 'Ort', from: multi ? 'Anreise' : 'Abreise', to: multi ? 'Abreise' : 'Rückkehr', room: 'Zimmer', contact: 'Kontaktperson', booking: 'Buchungsnummer', price: 'Gesamtpreis', phone: 'Telefon', email: 'E-Mail', accom: 'Unterkunft', url: 'Buchungsseite' };
+    if (ev && x.start && !x.entry && !T.start && T.entry === x.start) { patch.entry = ''; got.push('Uhrzeit von Einlass nach Beginn'); } // Zeit stand versehentlich bei Einlass
     Object.keys(names).forEach(k => { if (!x[k]) return; if (!T[k]) { patch[k] = x[k]; got.push(names[k]); } else if (!sameVal(k, T[k], x[k])) diff.push({ k, label: names[k], old: T[k], neu: x[k] }); });
     if (multi && x.hotel && (!T.name || T.name === 'Neue Station')) { const city = (x.place || '').match(/\d{5}\s+([^,]+)$/); patch.name = city ? city[1].trim() : x.hotel; got.unshift('Name'); }
     if (got.length) { commit({ t: 'setStation', l: id, s: sid, patch }); if (patch.place) geocode(id, sid, patch.place, true); toast(`Aus ${source === 'Notizen' ? 'den Notizen' : 'dem PDF'} übernommen: ` + got.join(', ')); }
@@ -1074,8 +1075,9 @@ function vStation(id, sid) {
   if (ed) parts.push(`<div class="fillwrap">${fillBtn}</div>`);
   if (ed) parts.push(tcard('camera', 'Titelbild', `<label class="tlink filebtn"><input type="file" accept="image/*" data-photo="${id}" data-st="${sid}">${I.camera || ''}${T.photo ? 'Anderes Foto wählen' : 'Foto wählen'}</label>${T.photo ? `<button class="textbtn" data-act="photoDel" data-st="${sid}">Foto entfernen</button>` : ''}`));
   if (ed && multi) parts.push(tcard('mappin', 'Station', inp('name', 'Name der Station', 'text', 'z. B. Hamburg') + `<button class="kindbtn ${main && main.id === sid ? 'task' : ''}" data-act="mainStation" data-st="${sid}">★ Hauptstation${main && main.id === sid ? '' : ' machen'}</button>`));
-  if (ed && ev) parts.push(tcard('cal', 'Termin', `<label class="tfield"><span>Datum</span><input type="date" data-st="${sid}" data-trip="from" value="${esc(T.from || '')}"></label><div class="trow2">${inp('start', 'Beginn', 'time')}${inp('entry', 'Einlass', 'time')}</div>` + `<label class="tfield"><span>Plätze</span><textarea rows="2" class="tarea" data-st="${sid}" data-trip="seats" placeholder="z. B. Block A, Reihe 12, Platz 7\nBlock A, Reihe 12, Platz 8">${esc(T.seats || '')}</textarea></label>` + inp('booking', 'Bestellnummer') + inp('price', 'Preis', 'text', 'EUR 89,-')));
-  if (!ed && ev) parts.push(fold(!T.from && !T.start && !T.entry && !T.seats && !T.booking && !T.price, 'termin', 'cal', 'Termin', tcard('cal', 'Termin', [['Beginn', T.start && T.start + ' Uhr'], ['Einlass', T.entry && T.entry + ' Uhr'], ['Plätze', T.seats], ['Bestellnummer', T.booking], ['Preis', T.price]].filter(x => x[1]).map(([k, v]) => `<div class="tline">${k} ${String(v).includes('\n') ? `<b class="tmulti">${esc(v).replace(/\n/g, '<br>')}</b>` : `<b>${esc(v)}</b>`}</div>`).join('') + (T.from ? `<span class="calrow"><button class="callink" data-act="evCal">${I.cal || ''}In den Kalender</button></span>` : ''))));
+  if (ed && ev) parts.push(tcard('cal', 'Termin', `<label class="tfield"><span>Datum</span><input type="date" data-st="${sid}" data-trip="from" value="${esc(T.from || '')}"></label><div class="trow2">${inp('start', 'Beginn', 'time')}${inp('entry', 'Einlass', 'time')}</div>`));
+  const tlines = rows => rows.filter(x => x[1]).map(([k, v]) => `<div class="tline">${k} ${String(v).includes('\n') ? `<b class="tmulti">${esc(v).replace(/\n/g, '<br>')}</b>` : `<b>${esc(v)}</b>`}</div>`).join('');
+  if (!ed && ev) parts.push(fold(!T.from && !T.start && !T.entry, 'termin', 'cal', 'Termin', tcard('cal', 'Termin', tlines([['Beginn', T.start && T.start + ' Uhr'], ['Einlass', T.entry && T.entry + ' Uhr']]) + (T.from ? `<span class="calrow"><button class="callink" data-act="evCal">${I.cal || ''}In den Kalender</button></span>` : ''))));
   if (ed && !ev) parts.push(tcard('cal', 'Zeitraum', `<div class="trow2"><label class="tfield"><span>${multi ? 'Anreise' : 'Abreise'}</span><input type="date" data-st="${sid}" data-trip="from" value="${esc(T.from || '')}"></label><label class="tfield"><span>${multi ? 'Abreise' : 'Rückkehr'}</span><input type="date" data-st="${sid}" data-trip="to" value="${esc(T.to || '')}"></label></div>`));
   // Zieladresse: wohin es geht – Privatadresse (z. B. Familie) oder Unterkunft
   parts.push(fold(!T.place && !T.host, 'ort', 'mappin', 'Ort', tcard('mappin', 'Ort', ed ? inp('host', ev ? 'Veranstaltungsort' : 'Bei wem / Unterkunft', 'text', ev ? 'z. B. Philharmonie' : 'z. B. bei Familie Muster, Hotel …') + `<label class="tfield"><span>Adresse</span><textarea rows="2" class="tarea" data-st="${sid}" data-trip="place" placeholder="Straße Hausnummer, PLZ Ort" enterkeyhint="done">${esc(T.place || '')}</textarea></label>`
@@ -1094,7 +1096,10 @@ function vStation(id, sid) {
        ${T.contact ? `<div class="tline">Kontaktperson <b>${esc(T.contact)}</b></div>` : ''}
        ${T.phone ? `<a class="tlink" href="tel:${esc(T.phone.replace(/[^\d+]/g, ''))}">${I.phone || ''}${esc(T.phone)} anrufen</a>` : ''}
        ${T.email ? `<a class="tlink" href="mailto:${esc(T.email)}">${I.mail || ''}${esc(T.email)}</a>` : ''}`));
-  parts.push(ev ? fileCard('docs', 'admit', 'Tickets', 'Ticket hinzufügen') : fileCard('docs', 'file', 'Reiseunterlagen', 'Unterlage hinzufügen'));
+  // Termine: Plätze, Bestellnummer und Preis stehen bei den Tickets
+  const tkInfo = ed ? `<label class="tfield"><span>Plätze</span><textarea rows="2" class="tarea" data-st="${sid}" data-trip="seats" placeholder="z. B. Block A, Reihe 12, Platz 7\nBlock A, Reihe 12, Platz 8">${esc(T.seats || '')}</textarea></label>` + inp('booking', 'Bestellnummer') + inp('price', 'Preis', 'text', 'EUR 89,-')
+    : tlines([['Plätze', T.seats], ['Bestellnummer', T.booking], ['Preis', T.price]]);
+  parts.push(ev ? fold(!(T.docs || []).length && !T.seats && !T.booking && !T.price, 'docs', 'admit', 'Tickets', tcard('admit', 'Tickets', tkInfo + fileRows('docs', 'Ticket hinzufügen'))) : fileCard('docs', 'file', 'Reiseunterlagen', 'Unterlage hinzufügen'));
   // Notizen direkt nach den Reiseunterlagen (bei einer Station: Notizen der Reise, sonst eigene je Station)
   const notesTxt = multi ? T.notes : (L.trip || {}).notes;
   if (!multi) parts.push(fold(!notesTxt, 'notes', 'note', 'Notizen', tripNotes(L.trip || {})));
@@ -1317,12 +1322,12 @@ async function calAdd(it, listName, share) { return calOpen(decodeURIComponent(i
 /* Termin (Tickets & Termine) als Kalendereintrag: mit Uhrzeit, Ort und Plätzen, Erinnerung 2 Stunden vorher */
 function evIcs(id) {
   const T = stationsOf(id)[0] || {}, name = meta(id).name, e = v => String(v || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1'), p2 = n => String(n).padStart(2, '0');
-  const [y, mo, d] = T.from.split('-').map(Number), tm = /^(\d{1,2}):(\d{2})/.exec(T.start || '');
+  const [y, mo, d] = T.from.split('-').map(Number), tm = /^(\d{1,2}):(\d{2})/.exec(T.start || T.entry || '');
   const f = dt => `${dt.getFullYear()}${p2(dt.getMonth() + 1)}${p2(dt.getDate())}T${p2(dt.getHours())}${p2(dt.getMinutes())}00`;
   const now = new Date(), stamp = `${now.getUTCFullYear()}${p2(now.getUTCMonth() + 1)}${p2(now.getUTCDate())}T${p2(now.getUTCHours())}${p2(now.getUTCMinutes())}00Z`;
   const when = tm ? [`DTSTART:${f(new Date(y, mo - 1, d, +tm[1], +tm[2]))}`, `DTEND:${f(new Date(y, mo - 1, d, +tm[1] + 3, +tm[2]))}`]
     : [`DTSTART;VALUE=DATE:${T.from.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${f(new Date(y, mo - 1, d + 1)).slice(0, 8)}`];
-  const info = [T.entry && `Einlass ${T.entry} Uhr`, T.seats && `Plätze: ${T.seats.replace(/\n+/g, '; ')}`, T.booking && `Bestellnummer: ${T.booking}`].filter(Boolean).join('\n');
+  const info = [T.start && T.entry && `Einlass ${T.entry} Uhr`, T.seats && `Plätze:\n${T.seats}`, T.booking && `Bestellnummer: ${T.booking}`, T.price && `Preis: ${T.price}`].filter(Boolean).join('\n');
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//joesa1958//Reisen//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
     `UID:${id}-${T.from}@joesa1958.github.io`, `DTSTAMP:${stamp}`, ...when, `SUMMARY:${e(name)}`,
     ...(T.place || T.host ? [`LOCATION:${e([T.host, T.place].filter(Boolean).join(', '))}`] : []), ...(info ? [`DESCRIPTION:${e(info)}`] : []),
@@ -2074,7 +2079,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 88;
+const APP_VERSION = 89;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
