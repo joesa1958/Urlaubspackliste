@@ -396,3 +396,6 @@ textarea.tnotesview:focus { background: var(--bg); border-radius: 8px; box-shado
 .legmodes { display: flex; flex-wrap: wrap; gap: 6px; }
 .legmodes .kindbtn { display: inline-flex; align-items: center; gap: 4px; }
 .legmodes svg { width: 15px; height: 15px; }
+.leg.chainnext { border-bottom: 0; padding-bottom: 2px; }
+.legxfer { font-size: 13px; color: var(--muted); padding: 2px 0 2px 60px; border-left: 2px dotted var(--line); margin-left: 23px; }
+.legplat { display: inline-block; font-size: 12px; font-weight: 600; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; margin-left: 6px; }

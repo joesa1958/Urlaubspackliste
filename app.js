@@ -33,6 +33,7 @@ const I = {
   file: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h7.5l4 4v13h-11.5zM13.5 3.5V8h4.5M9.5 12.5h5M9.5 16h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   mappin: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   train: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10a2.5 2.5 0 0 1 2.5 2.5v9a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3V6A2.5 2.5 0 0 1 7 3.5zM4.5 11h15M8.5 15h.01M15.5 15h.01M8 18l-2 3M16 18l2 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  metro: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 16.5V8l4 5 4-5v8.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   bus: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12A2.5 2.5 0 0 1 20.5 6v11.5h-17V6A2.5 2.5 0 0 1 6 3.5zM3.5 12h17M3.5 7.5h17M7.5 17.5V20M16.5 17.5V20M7.5 14.8h.01M16.5 14.8h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   admit: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8V6.5h17V8a2 2 0 0 0 0 4v0a2 2 0 0 0 0 4v1.5h-17V16a2 2 0 0 0 0-4 2 2 0 0 0 0-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 8.6l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="currentColor"/></svg>',
   ticket: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8V6.5h17V8a2 2 0 0 0 0 4v0a2 2 0 0 0 0 4v1.5h-17V16a2 2 0 0 0 0-4 2 2 0 0 0 0-4zM14.5 6.5v11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -811,14 +812,14 @@ function mainStation(id) {
 const nights = x => { const a = dParts(x.from), b = dParts(x.to); if (!a || !b) return ''; const n = Math.round((new Date(b[0], b[1] - 1, b[2]) - new Date(a[0], a[1] - 1, a[2])) / 864e5); return n > 0 ? `${n} ${n === 1 ? 'Nacht' : 'Nächte'}` : ''; };
 const tcard = (icon, title, body, extra = '') => `<section class="tcard ${extra}"><div class="tch">${I[icon] || ''}<span>${title}</span></div>${body}</section>`;
 /* Anreise & Rückreise: Fahrten der ganzen Reise (Zug, Flug, Fähre, Bus …) in L.trip.legs */
-const LEG_MODES = [['zug', 'Zug', 'train'], ['flug', 'Flug', 'plane'], ['faehre', 'Fähre', 'boat'], ['bus', 'Bus', 'bus'], ['auto', 'Auto', 'van'], ['sonst', 'Sonstiges', 'route']];
+const LEG_MODES = [['zug', 'Zug', 'train'], ['nah', 'Nahverkehr', 'metro'], ['flug', 'Flug', 'plane'], ['faehre', 'Fähre', 'boat'], ['bus', 'Fernbus', 'bus'], ['auto', 'Auto', 'van'], ['sonst', 'Sonstiges', 'route']];
 const legMode = k => LEG_MODES.find(x => x[0] === k) || LEG_MODES[0];
 const WD = ['So.', 'Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.'];
 const legDate = iso => { const p = dParts(iso); if (!p) return ''; const d = new Date(p[0], p[1] - 1, p[2]); return `${WD[d.getDay()]} ${d.getDate()}. ${MONTHS[d.getMonth()]}`; };
 const legsOf = id => ((view.lists[id] || {}).trip || {}).legs || [];
 const legSort = a => a.slice().sort((x, y) => ((x.date || '9') + (x.depTime || '')) < ((y.date || '9') + (y.depTime || '')) ? -1 : 1);
 let legEdit = null; // { id, k } – k = Fahrt-id oder 'neu'
-const LEG_FIELDS = [['date', 'Datum', 'date', ''], ['dep', 'Ab (Ort)', 'text', 'z. B. Berlin-Spandau'], ['depTime', 'Abfahrt', 'time', ''], ['arr', 'An (Ort)', 'text', 'z. B. Hamburg Hbf'], ['arrTime', 'Ankunft', 'time', ''], ['provider', 'Anbieter', 'text', 'z. B. FlixTrain, Lufthansa'], ['booking', 'Buchungsnummer', 'text', ''], ['note', 'Notiz', 'text', 'z. B. Wagen 5, Platz 23']];
+const LEG_FIELDS = [['date', 'Datum', 'date', ''], ['dep', 'Ab (Ort)', 'text', 'z. B. Berlin-Spandau'], ['depTime', 'Abfahrt', 'time', ''], ['arr', 'An (Ort)', 'text', 'z. B. Hamburg Hbf'], ['arrTime', 'Ankunft', 'time', ''], ['provider', 'Anbieter oder Linie', 'text', 'z. B. FlixTrain, U3, Bus 134'], ['depPlat', 'Gleis/Steig ab', 'text', 'z. B. 3'], ['arrPlat', 'Gleis/Steig an', 'text', 'z. B. 12'], ['booking', 'Buchungsnummer', 'text', ''], ['note', 'Notiz', 'text', 'z. B. Wagen 5, Platz 23']];
 function legsHtml(id) {
   const legs = legSort(legsOf(id)), ed = legEdit && legEdit.id === id ? legEdit.k : null;
   const f = (x, [k, l, t, ph]) => `<label class="tfield"><span>${l}</span><input type="${t}" data-lf="${k}" value="${esc(x[k] || '')}" placeholder="${ph}" autocomplete="off"></label>`;
@@ -827,18 +828,23 @@ function legsHtml(id) {
       ${f(x, LEG_FIELDS[0])}
       <div class="trow2">${f(x, LEG_FIELDS[1])}${f(x, LEG_FIELDS[2])}</div>
       <div class="trow2">${f(x, LEG_FIELDS[3])}${f(x, LEG_FIELDS[4])}</div>
-      ${LEG_FIELDS.slice(5).map(y => f(x, y)).join('')}
+      ${f(x, LEG_FIELDS[5])}
+      <div class="trow2">${f(x, LEG_FIELDS[6])}${f(x, LEG_FIELDS[7])}</div>
+      ${LEG_FIELDS.slice(8).map(y => f(x, y)).join('')}
       ${(x.files || []).map((d, n) => `<div class="tdoc"><span class="tdocopen">${I.file || ''}<span>${esc(d.name)}</span></span><button class="textbtn" data-act="legFileDel" data-leg="${x.id}" data-k="${n}">Entfernen</button></div>`).join('')}
       <div class="diffbtns"><button class="secondary" data-act="legCancel">Abbrechen</button><button class="primary" data-act="legSave" data-leg="${x.id || ''}">Speichern</button></div>
       ${x.id ? `<button class="textbtn" data-act="legDel" data-leg="${x.id}" style="color:#B91C1C;margin-top:6px">Fahrt löschen</button>` : ''}</div>`;
-  return legs.map(x => ed === x.id ? form(x) : `<div class="leg">
-      <div class="chead"><div><b>${I[legMode(x.mode)[2]] || ''} ${esc([legDate(x.date), x.provider || legMode(x.mode)[1]].filter(Boolean).join(' · '))}</b></div><button class="iconbtn small" data-act="legEdit" data-leg="${x.id}" aria-label="Fahrt bearbeiten">${I.edit}</button></div>
-      <div class="legline"><span class="legtime">${esc(x.depTime || '')}</span><span>${esc(x.dep || '–')}</span></div>
-      <div class="legline"><span class="legtime">${esc(x.arrTime || '')}</span><span>${esc(x.arr || '–')}</span></div>
+  const mins = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; };
+  const plat = p => p ? ` <span class="legplat">Gl./Steig ${esc(p)}</span>` : '';
+  return legs.map((x, n) => { const prev = legs[n - 1], chain = prev && prev.date && prev.date === x.date, gap = chain && mins(x.depTime) != null && mins(prev.arrTime) != null ? mins(x.depTime) - mins(prev.arrTime) : null;
+    return (chain ? `<div class="legxfer">${gap != null && gap >= 0 ? `Umstieg ${gap} Min.` : 'Umstieg'}</div>` : '') + (ed === x.id ? form(x) : `<div class="leg ${chain ? 'chained' : ''} ${legs[n + 1] && legs[n + 1].date === x.date ? 'chainnext' : ''}">
+      <div class="chead"><div><b>${I[legMode(x.mode)[2]] || ''} ${esc([chain ? '' : legDate(x.date), x.provider || legMode(x.mode)[1]].filter(Boolean).join(' · '))}</b></div><button class="iconbtn small" data-act="legEdit" data-leg="${x.id}" aria-label="Fahrt bearbeiten">${I.edit}</button></div>
+      <div class="legline"><span class="legtime">${esc(x.depTime || '')}</span><span>${esc(x.dep || '–')}${plat(x.depPlat)}</span></div>
+      <div class="legline"><span class="legtime">${esc(x.arrTime || '')}</span><span>${esc(x.arr || '–')}${plat(x.arrPlat)}</span></div>
       ${x.booking ? `<div class="tline">Buchungsnummer <b>${esc(x.booking)}</b></div>` : ''}
       ${x.note ? `<div class="cnote">${esc(x.note)}</div>` : ''}
       ${(x.files || []).map((d, n) => `<div class="tdoc"><button class="tdocopen" data-act="legFileOpen" data-leg="${x.id}" data-k="${n}">${I.file || ''}<span>${esc(d.name)}</span></button></div>`).join('')}
-      <label class="tlink filebtn"><input type="file" multiple data-legfile="${id}" data-leg="${x.id}">${I.plus || '+'} Datei anhängen (z. B. Boarding-Pass)</label></div>`).join('')
+      ${x.mode === 'nah' ? '' : `<label class="tlink filebtn"><input type="file" multiple data-legfile="${id}" data-leg="${x.id}">${I.plus || '+'} Datei anhängen (z. B. Boarding-Pass)</label>`}</div>`); }).join('')
     + (ed === 'neu' ? form({}) : `<button class="tlink tadd" data-act="legEdit" data-leg="neu">${I.plus || '+'} Fahrt hinzufügen</button>`);
 }
 async function addLegFiles(id, lid, files) {
@@ -1825,7 +1831,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 51;
+const APP_VERSION = 52;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
