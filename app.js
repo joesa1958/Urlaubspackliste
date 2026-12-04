@@ -921,10 +921,10 @@ function legsHtml(id, sid) {
       <div class="legline"><span class="legtime">${esc(x.arrTime || '')}</span><span>${esc(x.arr || '–')}${plat(x.arrPlat)}</span></div>
       ${x.booking ? `<div class="tline">Buchungsnummer <b>${esc(x.booking)}</b></div>` : ''}
       ${x.note ? `<div class="cnote">${esc(x.note)}</div>` : ''}
-      ${legSearch(x)}
+      ${x.mode === 'faehre' ? '' : legSearch(x)}
       ${(x.files || []).map((d, n) => `<div class="tdoc"><button class="tdocopen" data-act="legFileOpen" data-leg="${x.id}" data-k="${n}">${I.file || ''}<span>${esc(d.name)}</span></button></div>`).join('')}
       ${x.mode === 'nah' || x.mode === 'fuss' ? '' : `<label class="tlink filebtn"><input type="file" multiple data-legfile="${id}" data-leg="${x.id}">${I.plus || '+'} Datei anhängen (z. B. Boarding-Pass)</label>`}</div>`); }).join('')
-    + (ed === 'neu' ? form({}) : auto ? '' : `<button class="tlink tadd" data-act="legEdit" data-leg="neu">${I.plus || '+'} Fahrt hinzufügen</button>`); // beim Auto nicht nötig: Apple Karten plant auch die Fähre
+    + (ed === 'neu' ? form({}) : `<button class="tlink tadd" data-act="legEdit" data-leg="neu">${I.plus || '+'} ${auto ? 'Fähre hinzufügen' : 'Fahrt hinzufügen'}</button>`); // beim Auto: Fähre mit Start, Ziel, Datum, Abfahrt
 }
 /* Verbindung in Apple Karten öffnen (Start und Ziel vorbelegt, Verkehrsmittel: öffentlich).
    BVG-Fahrinfo und hvv-App lassen sich nicht zuverlässig mit Start/Ziel/Zeit aufrufen. */
@@ -1978,7 +1978,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 74;
+const APP_VERSION = 75;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
