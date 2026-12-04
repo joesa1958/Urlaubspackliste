@@ -868,7 +868,8 @@ function legStation(id, x) {
 }
 const stLegs = (id, sid) => legsOf(id).filter(x => legStation(id, x) === sid);
 const legsCard = (id, sid, docs = '') => { const S = stationsOf(id), last = S[S.length - 1].id === sid;
-  return tcard('train', S.length > 1 && !last ? 'Anreise' : 'Anreise &amp; Rückreise', travelSwitch(id, sid) + legsHtml(id, sid) + docs); };
+  const back = last || new Set(stLegs(id, sid).map(x => x.date)).size > 1; // Rückfahrt gehört dazu (z. B. Fähre zurück)
+  return tcard('train', S.length > 1 && !back ? 'Anreise' : 'Anreise &amp; Rückreise', travelSwitch(id, sid) + legsHtml(id, sid) + docs); };
 /* Schalter je Station: Anreise mit dem Auto oder mit Bahn & Bus (Station.travel, sonst Reise.travel; ohne Angabe 'oev', wenn Fahrten da sind) */
 const travelOf = (id, sid) => (stationsOf(id).find(y => y.id === sid) || {}).travel || ((view.lists[id] || {}).trip || {}).travel || (stLegs(id, sid).length ? 'oev' : '');
 function travelSwitch(id, sid) {
@@ -1978,7 +1979,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 75;
+const APP_VERSION = 76;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
