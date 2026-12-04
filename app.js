@@ -1188,8 +1188,9 @@ function vHome() {
       if (st.started && st.rest.length) stat = `${st.doneCount} von ${st.total} eingepackt`;
       else if (L.lastDone && items.length) stat = `zuletzt gepackt: ${fmtDate(L.lastDone)}`;
       const trip = auto || listIsTrip(gr, l.id);
-      if (isEvent(l.id)) { const T0 = stationsOf(l.id)[0] || {}, city = ((T0.place || '').match(/\d{5}\s+([^,]+)/) || [])[1], n = (T0.docs || []).length, np = (T0.seats || '').split('\n').filter(x => x.trim()).length; // mehrere Zeilen = mehrere Plätze
-        stat = [T0.start ? T0.start + ' Uhr' : '', city || T0.host || '', np ? `${np} ${np === 1 ? "Platz" : "Plätze"}` : n ? `${n} Ticket${n === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ') || 'noch ohne Angaben'; }
+      if (isEvent(l.id)) { const T0 = stationsOf(l.id)[0] || {}, city0 = ((T0.place || '').match(/\d{5}\s+([^,]+)/) || [])[1] || '';
+        const city = city0 === city0.toUpperCase() ? city0.toLowerCase().replace(/(^|[\s-])\S/g, c => c.toUpperCase()) : city0; // BERLIN → Berlin
+        stat = [T0.start ? T0.start + ' Uhr' : '', [T0.host, city].filter(Boolean).join(', ')].filter(Boolean).join(' · ') || 'noch ohne Angaben'; }
       else if (trip && L.date && L.trip && L.trip.to) { const S = stationsOf(l.id); stat = `${rangeText(L.date, L.trip.to)} · ${S.length > 1 ? S.map(x => x.name || 'Station').join(' → ') : stat}`; }
       const thumb = trip ? tripPhoto(l.id) : '', cat = catLabel(gr);
       return `<a class="row" href="#/${trip ? 'reise' : 'liste'}/${l.id}" ${trip ? '' : `data-act="openList" data-l="${l.id}"`}>
@@ -2103,7 +2104,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 98;
+const APP_VERSION = 99;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
