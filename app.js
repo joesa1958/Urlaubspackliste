@@ -316,6 +316,7 @@ function applyOp(doc, op) {
     case 'selectSection': { const x = sec(op.s); if (x) x.items.forEach(it => { it.sel = op.val; }); break; }
     case 'lastDone': L.lastDone = op.date; break;
     case 'renameList': L.name = op.name; break;
+    case 'clearList': L.sections = [{ id: `${op.l}-${op.n}-s0`, title: '', items: [] }]; delete L.marks; break; // alle Punkte weg, auch gewählte
     case 'switchTpl': { // andere Vorlage: gewählte Punkte bleiben, nicht gewählte werden durch die Punkte der neuen Vorlage ersetzt
       const T = doc.lists[op.tpl]; if (!T || !tplIdsOf(doc).includes(op.tpl)) break;
       const key = it => (it.text || '').trim().toLowerCase() + '|' + (it.resp || '');
@@ -1270,8 +1271,10 @@ function reserveHtml(id) {
   if (T) T.sections.forEach(s => s.items.filter(it => !have.has(key(it))).forEach(it => put(s.title, { act: 'addFromTpl', i: it.id, it })));
   const n = [...bySec.values()].reduce((a, r) => a + r.length, 0);
   const ids = tplIds(), pick = ids.length > 1 ? `<section class="group"><div class="grouphead"><span class="grouptitle">Vorlage für diese Liste</span></div>
-    <div class="tplpick">${ids.map(meta).filter(Boolean).map(l => `<button class="kindbtn ${l.id === tid ? 'task' : ''}" data-act="switchTpl" data-tpl="${l.id}">${l.id === tid ? '✓ ' : ''}${esc(l.name)}</button>`).join('')}</div>
-    <p class="hint" style="margin-top:6px">Beim Wechseln bleiben eure ausgewählten Punkte. Alles andere kommt aus der neuen Vorlage.</p></section>` : '';
+    ${allItems(L).length ? `<button class="secondary" data-act="clearList" style="margin-bottom:10px;min-height:44px">Liste leeren (alle ${allItems(L).length} Punkte entfernen)</button>` : `<p class="hint" style="margin:0 0 8px">Die Liste ist leer – jetzt eine Vorlage antippen.</p>`}
+    <div class="tplpick">${ids.map(meta).filter(Boolean).map(l => { const on = l.id === tid && allItems(L).length; return `<button class="kindbtn ${on ? 'task' : ''}" data-act="switchTpl" data-tpl="${l.id}">${on ? '✓ ' : ''}${esc(l.name)}</button>`; }).join('')}</div>
+    <p class="hint" style="margin-top:6px">Beim Wechseln bleiben eure ausgewählten Punkte. Alles andere kommt aus der neuen Vorlage. Wer ganz neu anfangen will: erst leeren, dann Vorlage wählen.</p>
+</section>` : '';
   if (!n) return pick;
   return pick + `<section class="group reserve"><button class="reservehead" data-act="reserveToggle">
       <span>Aus der Vorlage${T && tplIds().length > 1 ? ` „${esc(T.name)}“` : ''} hinzufügen <span class="rcount">${n}</span></span><span aria-hidden="true">${reserveOpen ? '▴' : '▾'}</span></button>
@@ -1657,8 +1660,13 @@ document.addEventListener('click', e => {
     case 'dueDone': { const r = route(), f = findItem(view.lists[r.id], el.dataset.i); if (f) commit({ t: 'editItem', l: r.id, i: f.item.id, patch: { dueDone: !f.item.dueDone } }); break; }
     case 'clearDue': { const f = findItem(view.lists[id], el.dataset.i); if (f) commit({ t: 'editItem', l: id, i: f.item.id, patch: { due: '' } }); break; }
     case 'reserveToggle': reserveOpen = !reserveOpen; render(); break;
+    case 'clearList': {
+      const n = allItems(view.lists[id]).length;
+      if (confirm(`Alle ${n} Punkte aus dieser Liste entfernen – auch die ausgewählten? Danach könnt ihr eine Vorlage wählen. Die Vorlagen selbst bleiben unverändert.`)) { resetRun(id); commit({ t: 'clearList', l: id, n: uid() }); toast('Liste geleert – jetzt eine Vorlage wählen'); }
+      break;
+    }
     case 'switchTpl': {
-      const T = view.lists[el.dataset.tpl]; if (!T || listTpl(id) === el.dataset.tpl) break;
+      const T = view.lists[el.dataset.tpl]; if (!T || (listTpl(id) === el.dataset.tpl && allItems(view.lists[id]).length)) break;
       commit({ t: 'switchTpl', l: id, tpl: el.dataset.tpl, n: uid() }); toast(`Jetzt mit der Vorlage „${T.name}“`); break;
     }
     case 'unselItem': { const f = findItem(view.lists[id], el.dataset.i); if (f) { commit({ t: 'editItem', l: id, i: f.item.id, patch: { sel: false } }); toast(`„${f.item.text}“ herausgenommen – unten wieder hinzufügbar`); } break; }
@@ -1853,7 +1861,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 54;
+const APP_VERSION = 55;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
