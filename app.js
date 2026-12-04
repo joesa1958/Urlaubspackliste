@@ -32,6 +32,8 @@ const I = {
   camera: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   file: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h7.5l4 4v13h-11.5zM13.5 3.5V8h4.5M9.5 12.5h5M9.5 16h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   mappin: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  train: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h10a2.5 2.5 0 0 1 2.5 2.5v9a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3V6A2.5 2.5 0 0 1 7 3.5zM4.5 11h15M8.5 15h.01M15.5 15h.01M8 18l-2 3M16 18l2 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  bus: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12A2.5 2.5 0 0 1 20.5 6v11.5h-17V6A2.5 2.5 0 0 1 6 3.5zM3.5 12h17M3.5 7.5h17M7.5 17.5V20M16.5 17.5V20M7.5 14.8h.01M16.5 14.8h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   admit: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8V6.5h17V8a2 2 0 0 0 0 4v0a2 2 0 0 0 0 4v1.5h-17V16a2 2 0 0 0 0-4 2 2 0 0 0 0-4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 8.6l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="currentColor"/></svg>',
   ticket: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8V6.5h17V8a2 2 0 0 0 0 4v0a2 2 0 0 0 0 4v1.5h-17V16a2 2 0 0 0 0-4 2 2 0 0 0 0-4zM14.5 6.5v11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   note: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h9l3.5 3.5v13.5H6zM9 10h6.5M9 13.5h6.5M9 17h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -808,9 +810,53 @@ function mainStation(id) {
 }
 const nights = x => { const a = dParts(x.from), b = dParts(x.to); if (!a || !b) return ''; const n = Math.round((new Date(b[0], b[1] - 1, b[2]) - new Date(a[0], a[1] - 1, a[2])) / 864e5); return n > 0 ? `${n} ${n === 1 ? 'Nacht' : 'Nächte'}` : ''; };
 const tcard = (icon, title, body, extra = '') => `<section class="tcard ${extra}"><div class="tch">${I[icon] || ''}<span>${title}</span></div>${body}</section>`;
+/* Anreise & Rückreise: Fahrten der ganzen Reise (Zug, Flug, Fähre, Bus …) in L.trip.legs */
+const LEG_MODES = [['zug', 'Zug', 'train'], ['flug', 'Flug', 'plane'], ['faehre', 'Fähre', 'boat'], ['bus', 'Bus', 'bus'], ['auto', 'Auto', 'van'], ['sonst', 'Sonstiges', 'route']];
+const legMode = k => LEG_MODES.find(x => x[0] === k) || LEG_MODES[0];
+const WD = ['So.', 'Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.'];
+const legDate = iso => { const p = dParts(iso); if (!p) return ''; const d = new Date(p[0], p[1] - 1, p[2]); return `${WD[d.getDay()]} ${d.getDate()}. ${MONTHS[d.getMonth()]}`; };
+const legsOf = id => ((view.lists[id] || {}).trip || {}).legs || [];
+const legSort = a => a.slice().sort((x, y) => ((x.date || '9') + (x.depTime || '')) < ((y.date || '9') + (y.depTime || '')) ? -1 : 1);
+let legEdit = null; // { id, k } – k = Fahrt-id oder 'neu'
+const LEG_FIELDS = [['date', 'Datum', 'date', ''], ['dep', 'Ab (Ort)', 'text', 'z. B. Berlin-Spandau'], ['depTime', 'Abfahrt', 'time', ''], ['arr', 'An (Ort)', 'text', 'z. B. Hamburg Hbf'], ['arrTime', 'Ankunft', 'time', ''], ['provider', 'Anbieter', 'text', 'z. B. FlixTrain, Lufthansa'], ['booking', 'Buchungsnummer', 'text', ''], ['note', 'Notiz', 'text', 'z. B. Wagen 5, Platz 23']];
+function legsHtml(id) {
+  const legs = legSort(legsOf(id)), ed = legEdit && legEdit.id === id ? legEdit.k : null;
+  const f = (x, [k, l, t, ph]) => `<label class="tfield"><span>${l}</span><input type="${t}" data-lf="${k}" value="${esc(x[k] || '')}" placeholder="${ph}" autocomplete="off"></label>`;
+  const form = x => `<div class="cform">
+      <div class="tfield"><span>Verkehrsmittel</span><div class="legmodes">${LEG_MODES.map(([k, l, ic]) => `<button class="kindbtn ${((x.mode || 'zug') === k) ? 'task' : ''}" data-act="legMode" data-mode="${k}">${I[ic] || ''} ${l}</button>`).join('')}</div><input type="hidden" data-lf="mode" value="${esc(x.mode || 'zug')}"></div>
+      ${f(x, LEG_FIELDS[0])}
+      <div class="trow2">${f(x, LEG_FIELDS[1])}${f(x, LEG_FIELDS[2])}</div>
+      <div class="trow2">${f(x, LEG_FIELDS[3])}${f(x, LEG_FIELDS[4])}</div>
+      ${LEG_FIELDS.slice(5).map(y => f(x, y)).join('')}
+      ${(x.files || []).map((d, n) => `<div class="tdoc"><span class="tdocopen">${I.file || ''}<span>${esc(d.name)}</span></span><button class="textbtn" data-act="legFileDel" data-leg="${x.id}" data-k="${n}">Entfernen</button></div>`).join('')}
+      <div class="diffbtns"><button class="secondary" data-act="legCancel">Abbrechen</button><button class="primary" data-act="legSave" data-leg="${x.id || ''}">Speichern</button></div>
+      ${x.id ? `<button class="textbtn" data-act="legDel" data-leg="${x.id}" style="color:#B91C1C;margin-top:6px">Fahrt löschen</button>` : ''}</div>`;
+  return legs.map(x => ed === x.id ? form(x) : `<div class="leg">
+      <div class="chead"><div><b>${I[legMode(x.mode)[2]] || ''} ${esc([legDate(x.date), x.provider || legMode(x.mode)[1]].filter(Boolean).join(' · '))}</b></div><button class="iconbtn small" data-act="legEdit" data-leg="${x.id}" aria-label="Fahrt bearbeiten">${I.edit}</button></div>
+      <div class="legline"><span class="legtime">${esc(x.depTime || '')}</span><span>${esc(x.dep || '–')}</span></div>
+      <div class="legline"><span class="legtime">${esc(x.arrTime || '')}</span><span>${esc(x.arr || '–')}</span></div>
+      ${x.booking ? `<div class="tline">Buchungsnummer <b>${esc(x.booking)}</b></div>` : ''}
+      ${x.note ? `<div class="cnote">${esc(x.note)}</div>` : ''}
+      ${(x.files || []).map((d, n) => `<div class="tdoc"><button class="tdocopen" data-act="legFileOpen" data-leg="${x.id}" data-k="${n}">${I.file || ''}<span>${esc(d.name)}</span></button></div>`).join('')}
+      <label class="tlink filebtn"><input type="file" multiple data-legfile="${id}" data-leg="${x.id}">${I.plus || '+'} Datei anhängen (z. B. Boarding-Pass)</label></div>`).join('')
+    + (ed === 'neu' ? form({}) : `<button class="tlink tadd" data-act="legEdit" data-leg="neu">${I.plus || '+'} Fahrt hinzufügen</button>`);
+}
+async function addLegFiles(id, lid, files) {
+  for (const f0 of files) {
+    try {
+      const f = new File([await f0.arrayBuffer()], f0.name || 'Datei.pdf', { type: f0.type || 'application/octet-stream' });
+      toast(`„${f.name}“ wird abgelegt …`);
+      const safe = f.name.normalize('NFC').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '_').replace(/[. ]+$/, '') || 'Datei';
+      const m = await dbxPutFile(`/reisen/${id}/${safe}`, f);
+      const legs = legsOf(id).map(x => x.id === lid ? { ...x, files: [...(x.files || []), { name: m.name, path: m.path_display || m.path_lower, size: m.size }] } : x);
+      commit({ t: 'setTrip', l: id, patch: { legs } }); toast(`„${m.name}“ gespeichert`);
+    } catch (e) { toast(`„${f0.name}“: ${e.message || 'Ablegen fehlgeschlagen'}`); }
+  }
+}
 function tripCommon(id, m) {
   // Termine, Packliste und Notizen gelten für die ganze Reise
   const L = view.lists[id], T = L.trip || {}, st = runState(id), items = allItems(L), parts = [];
+  parts.push(tcard('train', 'Anreise &amp; Rückreise', legsHtml(id)));
   const dues = items.filter(it => it.due).sort((a, b) => (a.dueDone ? 1 : 0) - (b.dueDone ? 1 : 0) || (a.due < b.due ? -1 : 1));
   if (dues.length) parts.push(tcard('cal', 'Termine', dues.map(it => `<div class="tdue ${it.dueDone ? 'isdone' : ''}"><button class="tduecheck ${it.dueDone ? 'on' : ''}" data-act="dueDone" data-i="${it.id}" aria-label="„${esc(it.text)}“ ${it.dueDone ? 'wieder offen' : 'erledigt'}">${it.dueDone ? I.tick(16, '#fff', 2.6) : ''}</button><div style="flex:1;min-width:0"><div class="tline">${esc(it.text)}</div>${dueBadge(it.due, 'duebadge', it.dueDone)}</div>${it.dueDone ? '' : calLink(it, m.name)}</div>`).join('')));
   const packed = st.total ? `${st.doneCount} von ${st.total} erledigt` : items.length ? 'noch nichts ausgewählt' : 'noch leer';
@@ -1531,6 +1577,25 @@ document.addEventListener('click', e => {
     case 'docDel': docDel = (el.dataset.f || 'docs') + ':' + el.dataset.k; render(); break;
     case 'cEdit': cEdit = { id, sid: el.dataset.st, k: +el.dataset.k }; render(); { const f = document.querySelector('.cform input'); if (f) f.focus(); } break;
     case 'cCancel': cEdit = null; render(); break;
+    case 'legEdit': legEdit = { id, k: el.dataset.leg }; render(); break;
+    case 'legCancel': legEdit = null; render(); break;
+    case 'legMode': { const box = el.closest('.cform'); box.querySelector('[data-lf="mode"]').value = el.dataset.mode; box.querySelectorAll('[data-act="legMode"]').forEach(b => b.classList.toggle('task', b === el)); break; }
+    case 'legSave': {
+      const box = el.closest('.cform'), x = {}; box.querySelectorAll('[data-lf]').forEach(i => { const v = i.value.trim(); if (v) x[i.dataset.lf] = v; });
+      if (!x.date && !x.dep && !x.arr) { toast('Bitte mindestens Datum oder Ort eintragen'); break; }
+      const legs = legsOf(id), old = legs.find(y => y.id === el.dataset.leg);
+      const nx = { ...x, id: old ? old.id : 'f-' + uid() }; if (old && old.files) nx.files = old.files;
+      legEdit = null; commit({ t: 'setTrip', l: id, patch: { legs: old ? legs.map(y => y.id === old.id ? nx : y) : [...legs, nx] } }); toast('Fahrt gespeichert'); break;
+    }
+    case 'legDel': {
+      if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = 'Wirklich löschen?'; break; }
+      legEdit = null; commit({ t: 'setTrip', l: id, patch: { legs: legsOf(id).filter(y => y.id !== el.dataset.leg) } }); toast('Fahrt gelöscht'); break;
+    }
+    case 'legFileOpen': { const x = legsOf(id).find(y => y.id === el.dataset.leg), d = x && (x.files || [])[+el.dataset.k]; if (d) openTripDoc(id, d.path); break; }
+    case 'legFileDel': { // nur aus der Fahrt nehmen; die Datei bleibt in der Dropbox (kann an einer anderen Fahrt hängen)
+      const legs = legsOf(id).map(y => y.id === el.dataset.leg ? { ...y, files: (y.files || []).filter((_, n) => n !== +el.dataset.k) } : y);
+      legs.forEach(y => { if (y.files && !y.files.length) delete y.files; }); commit({ t: 'setTrip', l: id, patch: { legs } }); break;
+    }
     case 'cSave': {
       const box = el.closest('.cform'), c = {}; box.querySelectorAll('[data-cf]').forEach(i => { const v = i.value.trim(); if (v) c[i.dataset.cf] = v; });
       if (!c.name && !c.phone && !c.email) { toast('Bitte mindestens Name, Telefon oder E-Mail eintragen'); break; }
@@ -1665,6 +1730,7 @@ document.addEventListener('change', async e => {
     toast(cs.length === 1 ? `„${cs[0].name || 'Kontakt'}“ importiert – „Wofür“ ergänzen und speichern` : `${cs.length} Kontakte importiert`);
     return;
   }
+  if (e.target.matches('input[data-legfile]')) { const fs = [...(e.target.files || [])]; e.target.value = ''; if (fs.length) addLegFiles(e.target.dataset.legfile, e.target.dataset.leg, fs); return; }
   if (e.target.matches('input[data-docs]')) { const fs = [...(e.target.files || [])]; e.target.value = ''; if (fs.length) addTripDocs(e.target.dataset.docs, e.target.dataset.st, fs, e.target.dataset.f || 'docs'); return; }
   if (e.target.matches('[data-st][data-trip]')) {
     const r = route(); if (!view.lists[r.id]) return;
@@ -1753,7 +1819,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 49;
+const APP_VERSION = 50;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -1776,7 +1842,7 @@ async function boot() {
   sync(); checkUpdate();
 }
 let pendingEdit = null;
-window.addEventListener('hashchange', () => { tripEdit = pendingEdit; pendingEdit = null; cEdit = null; moveSel = null; render(); });
+window.addEventListener('hashchange', () => { tripEdit = pendingEdit; pendingEdit = null; cEdit = null; legEdit = null; moveSel = null; render(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { sync(); checkUpdate(); } });
 window.addEventListener('online', () => sync());
 setInterval(() => {
