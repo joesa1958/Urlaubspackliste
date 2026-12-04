@@ -830,6 +830,7 @@ function mainStation(id) {
   return S.find(x => x.id === T.main) || S.slice().sort((a, b) => days(b) - days(a))[0];
 }
 const nights = x => { const a = dParts(x.from), b = dParts(x.to); if (!a || !b) return ''; const n = Math.round((new Date(b[0], b[1] - 1, b[2]) - new Date(a[0], a[1] - 1, a[2])) / 864e5); return n > 0 ? `${n} ${n === 1 ? 'Nacht' : 'Nächte'}` : ''; };
+const legsCard = id => tcard('train', 'Anreise &amp; Rückreise', legsHtml(id)); // steht ganz oben: so beginnt die Reise
 const tcard = (icon, title, body, extra = '') => `<section class="tcard ${extra}"><div class="tch">${I[icon] || ''}<span>${title}</span></div>${body}</section>`;
 /* Anreise & Rückreise: Fahrten der ganzen Reise (Zug, Flug, Fähre, Bus …) in L.trip.legs */
 const LEG_MODES = [['zug', 'Zug', 'train'], ['nah', 'Nahverkehr', 'metro'], ['flug', 'Flug', 'plane'], ['faehre', 'Fähre', 'boat'], ['bus', 'Fernbus', 'bus'], ['auto', 'Auto', 'van'], ['sonst', 'Sonstiges', 'route']];
@@ -921,7 +922,6 @@ async function addLegFiles(id, lid, files) {
 function tripCommon(id, m) {
   // Termine, Packliste und Notizen gelten für die ganze Reise
   const L = view.lists[id], T = L.trip || {}, st = runState(id), items = allItems(L), parts = [];
-  parts.push(tcard('train', 'Anreise &amp; Rückreise', legsHtml(id)));
   const dues = items.filter(it => it.due).sort((a, b) => (a.dueDone ? 1 : 0) - (b.dueDone ? 1 : 0) || (a.due < b.due ? -1 : 1));
   if (dues.length) parts.push(tcard('cal', 'Termine', dues.map(it => `<div class="tdue ${it.dueDone ? 'isdone' : ''}"><button class="tduecheck ${it.dueDone ? 'on' : ''}" data-act="dueDone" data-i="${it.id}" aria-label="„${esc(it.text)}“ ${it.dueDone ? 'wieder offen' : 'erledigt'}">${it.dueDone ? I.tick(16, '#fff', 2.6) : ''}</button><div style="flex:1;min-width:0"><div class="tline">${esc(it.text)}</div>${dueBadge(it.due, 'duebadge', it.dueDone)}</div>${it.dueDone ? '' : calLink(it, m.name)}</div>`).join('')));
   const packed = st.total ? `${st.doneCount} von ${st.total} erledigt` : items.length ? 'noch nichts ausgewählt' : 'noch leer';
@@ -946,7 +946,7 @@ function vTripOverview(id) {
     return `<a class="tst ${past ? 'past' : ''}" href="#/reise/${id}/${x.id}"><span class="tstdot"></span><span class="tstline"></span>
       <span class="tsttext"><span class="tstname">${esc(x.name || 'Station')}${ms ? ' <span class="tstmain" title="Hauptstation">★</span>' : ''}</span>
       <span class="tstsub">${[rangeText(x.from, x.to), nights(x), x.place].filter(Boolean).map(esc).join(' · ') || 'noch ohne Angaben'}</span></span>${I.chev}</a>`; }).join('');
-  const parts = [tcard('mappin', 'Stationen', rows + `<button class="tlink tadd" data-act="addStation">${I.plus || '+'} Station hinzufügen</button>`, 'tstations'), ...tripCommon(id, m)];
+  const parts = [legsCard(id), tcard('mappin', 'Stationen', rows + `<button class="tlink tadd" data-act="addStation">${I.plus || '+'} Station hinzufügen</button>`, 'tstations'), ...tripCommon(id, m)];
   return `<div class="screen">
     ${heroHtml(tripPhoto(id), m.color, '#/', 'Reisen', m.name, L.date ? `${rangeText(L.date, T.to)}${rel ? ` · <b>${rel}</b>` : ''}` : '', '')}
     <main class="content">${parts.join('')}</main>
@@ -967,6 +967,7 @@ function vStation(id, sid) {
   if (ed) parts.push(tcard('camera', 'Titelbild', `<label class="tlink filebtn"><input type="file" accept="image/*" data-photo="${id}" data-st="${sid}">${I.camera || ''}${T.photo ? 'Anderes Foto wählen' : 'Foto wählen'}</label>${T.photo ? `<button class="textbtn" data-act="photoDel" data-st="${sid}">Foto entfernen</button>` : ''}`));
   if (ed && multi) parts.push(tcard('mappin', 'Station', inp('name', 'Name der Station', 'text', 'z. B. Hamburg') + `<button class="kindbtn ${main && main.id === sid ? 'task' : ''}" data-act="mainStation" data-st="${sid}">★ Hauptstation${main && main.id === sid ? '' : ' machen'}</button>`));
   if (ed) parts.push(tcard('cal', 'Zeitraum', `<div class="trow2"><label class="tfield"><span>${multi ? 'Anreise' : 'Abreise'}</span><input type="date" data-st="${sid}" data-trip="from" value="${esc(T.from || '')}"></label><label class="tfield"><span>${multi ? 'Abreise' : 'Rückkehr'}</span><input type="date" data-st="${sid}" data-trip="to" value="${esc(T.to || '')}"></label></div>`));
+  if (!multi) parts.push(legsCard(id));
   if (ed || T.place) parts.push(tcard('mappin', 'Ort', ed ? `<label class="tfield"><span>Ort oder Adresse</span><textarea rows="2" class="tarea" data-st="${sid}" data-trip="place" placeholder="Unterkunft, Straße, Ort" enterkeyhint="done">${esc(T.place || '')}</textarea></label>` : `${map}${!T.lat ? `<button class="textbtn" data-act="geoRetry" data-st="${sid}" style="padding-left:0">Karte suchen</button>` : ''}<div class="tplace">${esc(T.place)}</div><a class="tlink" href="${apple}" target="_blank" rel="noopener">${I.mappin || ''}In Apple Karten</a>`));
   if (ed || T.url || T.accom || T.guest || T.booking || T.room || T.price || T.phone || T.email || T.contact) parts.push(tcard('ticket', 'Buchung', ed
     ? inp('room', 'Zimmer / Kategorie', 'text', 'z. B. Doppelzimmer mit Balkon') + inp('contact', 'Kontaktperson', 'text', 'Name') + inp('accom', 'Unterkunft (Webseite)', 'url', 'https://…') + inp('url', 'Buchungsseite (Webseite)', 'url', 'https://…') + inp('guest', 'Gäste-App (Link)', 'url', 'https://…') + inp('booking', 'Buchungsnummer') + inp('price', 'Gesamtpreis', 'text', 'EUR 1.234,-') + inp('phone', 'Telefon', 'tel') + inp('email', 'E-Mail', 'email')
@@ -1904,7 +1905,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 60;
+const APP_VERSION = 61;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
