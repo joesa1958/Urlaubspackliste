@@ -822,6 +822,17 @@ async function openTripDoc(id, path) {
   try { const j = await dbxApi('files/get_temporary_link', { path }); if (w) w.location.href = j.link; else location.href = j.link; }
   catch (e) { if (w) w.close(); toast('Dokument nicht erreichbar – besteht eine Verbindung?'); }
 }
+let linkEdit = null; // 'sid:k' oder 'sid:neu'
+/* Links je Station: Bezeichnung + Adresse, angezeigt wird nur die Bezeichnung */
+function linksHtml(sid, T) {
+  const L = T.links || [], form = (x, k) => `<div class="cform">
+      <label class="tfield"><span>Bezeichnung</span><input type="text" data-lk="t" value="${esc(x.t || '')}" placeholder="z. B. Maut-Vignette" autocomplete="off"></label>
+      <label class="tfield"><span>Adresse (Link)</span><input type="url" data-lk="u" value="${esc(x.u || '')}" placeholder="https://…" autocomplete="off"></label>
+      <div class="diffbtns"><button class="secondary" data-act="linkCancel">Abbrechen</button><button class="primary" data-act="linkSave" data-st="${sid}" data-k="${k}">Speichern</button></div>
+      ${k !== 'neu' ? `<button class="textbtn" data-act="linkDel" data-st="${sid}" data-k="${k}" style="color:#B91C1C;margin-top:6px">Link löschen</button>` : ''}</div>`;
+  return L.map((x, k) => linkEdit === sid + ':' + k ? form(x, k) : `<div class="tdoc"><a class="tlink" href="${esc(linkHref(x.u))}" target="_blank" rel="noopener">${I.link || ''}${esc(x.t || linkShort(x.u))}</a><button class="iconbtn small" data-act="linkEdit" data-st="${sid}" data-k="${k}" aria-label="Link bearbeiten">${I.edit}</button></div>`).join('')
+    + (linkEdit === sid + ':neu' ? form({}, 'neu') : `<button class="tlink tadd" data-act="linkEdit" data-st="${sid}" data-k="neu">${I.plus || '+'} Link hinzufügen</button>`);
+}
 let docDel = null, docRen = null; // docRen = Pfad der Datei, die gerade umbenannt wird
 /* Leere Reise-Felder aus dem Notiztext füllen (z. B. eingefügte Buchungsbestätigung); nur auf dem iPhone, nichts wird verschickt */
 function parseNotes(txt, tripName) {
@@ -987,7 +998,7 @@ function tripCommon(id, m) {
   const packed = st.total ? `${st.doneCount} von ${st.total} erledigt` : items.length ? 'noch nichts ausgewählt' : 'noch leer';
   parts.push(`<a class="tcard tpack" href="#/liste/${id}" data-act="openList" data-l="${id}"><div class="tch">${I.suitcase}<span>Packliste</span></div>
     <div class="tpackrow"><span>${packed}</span>${I.chev}</div>${st.total ? `<div class="tprog"><div style="width:${Math.round(st.doneCount / st.total * 100)}%"></div></div>` : ''}</a>`);
-  parts.push(tcard('note', 'Notizen', `<textarea class="tnotesview" data-trip="notes" rows="1" placeholder="Notiz hinzufügen …" aria-label="Notizen">${esc(T.notes || '')}</textarea>${notesLinks(T.notes)}`));
+  parts.push(tcard('note', 'Notizen', `<textarea class="tnotesview" data-trip="notes" rows="1" placeholder="Notiz hinzufügen …" aria-label="Notizen">${esc(T.notes || '')}</textarea>`));
   return parts;
 }
 function heroHtml(photo, color, back, backLabel, title, sub, right) {
@@ -1049,9 +1060,10 @@ function vStation(id, sid) {
        ${T.email ? `<a class="tlink" href="mailto:${esc(T.email)}">${I.mail || ''}${esc(T.email)}</a>` : ''}`));
   parts.push(fileCard('docs', 'file', 'Reiseunterlagen', 'Unterlage hinzufügen'));
   parts.push(fileCard('tickets', 'admit', 'Ausflüge &amp; Eintritt', 'Ausflug oder Eintritt hinzufügen'));
+  parts.push(tcard('link', 'Links', linksHtml(sid, T)));
   parts.push(tcard('user', 'Kontakte', contactsHtml(id, sid, T)));
   if (!multi) parts.push(...tripCommon(id, m));
-  else parts.push(tcard('note', 'Notizen', `<textarea class="tnotesview" data-st="${sid}" data-trip="notes" rows="1" placeholder="Notiz zu dieser Station …" aria-label="Notizen">${esc(T.notes || '')}</textarea>${notesLinks(T.notes)}`)); // eigene Notizen je Station
+  else parts.push(tcard('note', 'Notizen', `<textarea class="tnotesview" data-st="${sid}" data-trip="notes" rows="1" placeholder="Notiz zu dieser Station …" aria-label="Notizen">${esc(T.notes || '')}</textarea>`)); // eigene Notizen je Station
   if (ed && multi) parts.push(stDelBtn(sid));
   if (!multi) parts.push(`<button class="tlink tadd" data-act="addStation" style="border:0;background:none;padding:4px">${I.plus || '+'} Weitere Station hinzufügen (z. B. Zwischenstopp)</button>`);
   if (T.place && !T.lat && !geoTried.has(id + sid) && connected()) { geoTried.add(id + sid); setTimeout(() => geocode(id, sid, T.place, true), 0); }
@@ -1771,6 +1783,16 @@ document.addEventListener('click', e => {
     }
     case 'fileRen': docRen = el.dataset.path; docDel = null; render(); setTimeout(() => { const i = document.querySelector('[data-renin]'); if (i) { i.focus(); i.select(); } }, 50); break;
     case 'fileRenNo': docRen = null; render(); break;
+    case 'linkEdit': linkEdit = el.dataset.st + ':' + el.dataset.k; render(); setTimeout(() => { const i = document.querySelector('[data-lk="t"]'); if (i && !i.value) i.focus(); }, 50); break;
+    case 'linkCancel': linkEdit = null; render(); break;
+    case 'linkSave': case 'linkDel': {
+      const T = stationsOf(id).find(y => y.id === el.dataset.st) || {}, links = [...(T.links || [])], k = el.dataset.k;
+      if (act === 'linkDel') { if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = 'Wirklich löschen?'; break; } links.splice(+k, 1); }
+      else { const box = el.closest('.cform'), t = box.querySelector('[data-lk="t"]').value.trim(), u = box.querySelector('[data-lk="u"]').value.trim();
+        if (!u) { toast('Bitte die Adresse eintragen'); break; }
+        const x = { t: t || linkShort(u), u }; if (k === 'neu') links.push(x); else links[+k] = x; }
+      linkEdit = null; commit({ t: 'setStation', l: id, s: T.id, patch: { links: links.length ? links : '' } }); break;
+    }
     case 'fileRenSave': renameTripFile(id, el.dataset.path, (el.parentElement.querySelector('[data-renin]') || {}).value || ''); break;
     case 'docDelYes': {
       const fld = el.dataset.f || 'docs', T = stationsOf(id).find(y => y.id === el.dataset.st) || {}, docs = [...(T[fld] || [])], d = docs[+el.dataset.k]; docDel = null;
@@ -1986,7 +2008,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 80;
+const APP_VERSION = 81;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
