@@ -1074,7 +1074,8 @@ function vStation(id, sid) {
   // leere Abschnitte nur andeuten: schmale Zeile, Antippen klappt sie auf
   // leere Abschnitte sammeln sich als kurze Liste am Ende; mit Inhalt stehen sie an ihrem festen Platz
   const tail = [], tailOpen = [];
-  const fold = (empty, key, icon, title, html) => { if (!empty) return html; // auch beim Bearbeiten: leere Abschnitte nur als Zeile am Ende
+  const fold = (empty, key, icon, title, html) => { if (!empty) { openCards.delete(id + ':' + sid + ':' + key); return html; } // gefüllt: Aufklapp-Merker löschen, damit der Abschnitt nach dem Leeren wieder zuklappt
+    // auch beim Bearbeiten: leere Abschnitte nur als Zeile am Ende
     if (openCards.has(id + ':' + sid + ':' + key)) tailOpen.push(html);
     else tail.push(`<button class="tfold" data-act="cardOpen" data-k="${id}:${sid}:${key}">${I[icon] || ''}<span>${title}</span><b>+</b></button>`);
     return ''; };
@@ -2106,7 +2107,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 100;
+const APP_VERSION = 101;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
