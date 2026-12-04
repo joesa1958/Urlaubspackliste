@@ -864,13 +864,12 @@ function legsHtml(id) {
       ${x.mode === 'nah' ? '' : `<label class="tlink filebtn"><input type="file" multiple data-legfile="${id}" data-leg="${x.id}">${I.plus || '+'} Datei anhängen (z. B. Boarding-Pass)</label>`}</div>`); }).join('')
     + (ed === 'neu' ? form({}) : `<button class="tlink tadd" data-act="legEdit" data-leg="neu">${I.plus || '+'} Fahrt hinzufügen</button>`);
 }
-/* Verbindung in Apple Karten / Google Maps öffnen (Start und Ziel vorbelegt, Verkehrsmittel: öffentlich).
+/* Verbindung in Apple Karten öffnen (Start und Ziel vorbelegt, Verkehrsmittel: öffentlich).
    BVG-Fahrinfo und hvv-App lassen sich nicht zuverlässig mit Start/Ziel/Zeit aufrufen. */
 function legSearch(x) {
   if (x.mode !== 'nah' || !x.dep || !x.arr) return '';
   const q = p => encodeURIComponent(x.city && !p.includes(x.city) ? `${p}, ${x.city}` : p);
-  return `<div class="legsearch"><a class="tlink" href="https://maps.apple.com/?saddr=${q(x.dep)}&daddr=${q(x.arr)}&dirflg=r" target="_blank" rel="noopener">${I.route || ''}Verbindung in Apple Karten</a>
-    <a class="tlink" href="https://www.google.com/maps/dir/?api=1&origin=${q(x.dep)}&destination=${q(x.arr)}&travelmode=transit" target="_blank" rel="noopener">${I.route || ''}Verbindung in Google Maps</a></div>`;
+  return `<div class="legsearch"><a class="tlink" href="https://maps.apple.com/?saddr=${q(x.dep)}&daddr=${q(x.arr)}&dirflg=r" target="_blank" rel="noopener">${I.route || ''}Verbindung in Apple Karten</a></div>`;
 }
 async function addLegFiles(id, lid, files) {
   for (const f0 of files) {
@@ -1870,7 +1869,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 56;
+const APP_VERSION = 57;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
