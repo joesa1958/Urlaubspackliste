@@ -1156,7 +1156,7 @@ function vStation(id, sid) {
   else parts.push(fold(!notesTxt, 'notes', 'note', 'Notizen', tcard('note', 'Notizen', `<textarea class="tnotesview" data-st="${sid}" data-trip="notes" rows="1" placeholder="Notiz zu dieser Station …" aria-label="Notizen">${esc(T.notes || '')}</textarea>`))); // eigene Notizen je Station
   if (!ev || (T.tickets || []).length) parts.push(fileCard('tickets', 'admit', 'Ausflüge &amp; Eintritt', 'Ausflug oder Eintritt hinzufügen'));
   const PH = T.photos || [];
-  parts.push(fold(!PH.length, 'photos', 'camera', 'Fotos', tcard('camera', 'Fotos', (PH.length ? `<div class="pgrid">${PH.map((f, k) => { const src = photoSrc(f.thumb || f.path), title = T.photo === f.path;
+  parts.push(fold(!PH.length, 'photos', 'camera', 'Fotos', tcard('camera', 'Fotos', (PH.length ? `<div class="pgrid">${PH.map((f, k) => [f, k]).sort((a, b) => (b[0].path === T.photo) - (a[0].path === T.photo)).map(([f, k]) => { const src = photoSrc(f.thumb || f.path), title = T.photo === f.path;
       return `<div class="pcell ${title ? 'istitle' : ''}"><button class="pthumb" data-act="photoShow" data-st="${sid}" data-k="${k}" aria-label="Foto groß ansehen">${src ? `<img src="${src}" alt="">` : ''}</button>${title ? `<span class="pbadge">${I.star}</span>` : ''}${ed ? `<div class="pacts"><button class="iconbtn small" data-act="photoStar" data-st="${sid}" data-k="${k}" aria-label="${title ? 'Nicht mehr Titelbild' : 'Als Titelbild'}">${I.star}</button><button class="iconbtn small ${photoDelK === sid + ':' + k ? 'sure' : ''}" data-act="photoRm" data-st="${sid}" data-k="${k}" aria-label="Foto löschen">${photoDelK === sid + ':' + k ? 'Löschen?' : I.trash}</button></div>` : ''}</div>`; }).join('')}</div>${ed ? '<p class="hint" style="margin:6px 0 0">★ macht ein Foto zum Titelbild oben auf der Seite.</p>' : ''}` : '')
     + `<label class="tlink filebtn"><input type="file" accept="image/*" multiple data-photos="${id}" data-st="${sid}">${I.plus || '+'} Fotos hinzufügen</label>`
     + (ed ? `<button class="tlink" data-act="photoPaste" data-st="${sid}" style="border:0;background:none;padding:0;font-family:inherit">${I.file || ''}Kopiertes Bild einfügen</button>` : ''))));
@@ -1851,7 +1851,7 @@ document.addEventListener('click', e => {
       ov.addEventListener('click', ev => { if (ev.target === ov || ev.target.closest('[data-close]')) { ev.stopPropagation(); ov.remove(); } });
       document.body.appendChild(ov); break;
     }
-    case 'photoShow': { const T = stationsOf(id).find(y => y.id === el.dataset.st) || {}; showPhotos((T.photos || []).map(f => f.path), +el.dataset.k || 0); break; }
+    case 'photoShow': { const T = stationsOf(id).find(y => y.id === el.dataset.st) || {}; const P = (T.photos || []).map(f => f.path), cur = P[+el.dataset.k || 0], ord = [...P.filter(x => x === T.photo), ...P.filter(x => x !== T.photo)]; showPhotos(ord, Math.max(0, ord.indexOf(cur))); break; }
     case 'photoStar': { const T = stationsOf(id).find(y => y.id === el.dataset.st) || {}, f = (T.photos || [])[+el.dataset.k]; if (!f) break;
       if (T.photo && T.photo !== f.path && !(T.photos || []).some(x => x.path === T.photo)) dbxApi('files/delete_v2', { path: T.photo }).catch(() => {});
       commit({ t: 'setStation', l: id, s: T.id, patch: { photo: T.photo === f.path ? '' : f.path } }); toast(T.photo === f.path ? 'Titelbild entfernt' : 'Als Titelbild gesetzt'); break; }
@@ -2162,7 +2162,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 112;
+const APP_VERSION = 113;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
