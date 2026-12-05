@@ -972,10 +972,10 @@ function legsHtml(id, sid) {
       <div class="chead"><div><b>${I[legMode(x.mode)[2]] || ''} ${esc(x.provider || legMode(x.mode)[1])}</b></div><button class="iconbtn small" data-act="legEdit" data-leg="${x.id}" aria-label="Fahrt bearbeiten">${I.edit}</button></div>
       <div class="legline"><span class="legtime">${esc(x.depTime || '')}</span><span>${esc(x.dep || '–')}${plat(x.depPlat)}</span></div>
       <div class="legline"><span class="legtime">${esc(x.arrTime || '')}</span><span>${esc(x.arr || '–')}${plat(x.arrPlat)}</span></div>
+      ${(x.files || []).map((d, n, all) => `<button class="ticketbtn" data-act="legFileOpen" data-leg="${x.id}" data-k="${n}">${I.admit || I.file || ''}<span><b>Ticket öffnen${all.length > 1 ? ` (${n + 1})` : ''}</b><small>${esc(d.name)}</small></span></button>`).join('')}
       ${x.booking ? `<div class="tline">Buchungsnummer <b>${esc(x.booking)}</b></div>` : ''}
       ${x.note ? `<div class="cnote">${linkify(x.note)}</div>` : ''}
       ${x.mode === 'faehre' ? '' : legSearch(x)}
-      ${(x.files || []).map((d, n) => `<div class="tdoc"><button class="tdocopen" data-act="legFileOpen" data-leg="${x.id}" data-k="${n}">${I.file || ''}<span>${esc(d.name)}</span></button></div>`).join('')}
       ${x.mode === 'nah' || x.mode === 'fuss' || x.mode === 'faehre' ? '' : `<label class="tlink filebtn"><input type="file" multiple data-legfile="${id}" data-leg="${x.id}">${I.plus || '+'} Datei anhängen (z. B. Boarding-Pass)</label>`}</div>`); }).join('')
     + (ed === 'neu' ? form({}) : `<button class="tlink tadd" data-act="legEdit" data-leg="neu">${I.plus || '+'} ${auto ? 'Fähre hinzufügen' : 'Fahrt hinzufügen'}</button>`); // beim Auto: Fähre mit Start, Ziel, Datum, Abfahrt
 }
@@ -2107,7 +2107,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 102;
+const APP_VERSION = 103;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

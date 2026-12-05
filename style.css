@@ -444,3 +444,10 @@ textarea.tnotesview:focus { background: var(--bg); border-radius: 8px; box-shado
 .row.tile { background: var(--tilebg); border: 0; border-radius: 14px; }
 .row.tile .listcat { color: var(--tilefg); }
 .group.archive .tiles { opacity: .55; }
+/* Ticket direkt bei der Fahrt: großer farbiger Knopf */
+.ticketbtn { display: flex; align-items: center; gap: 12px; width: 100%; margin: 8px 0 6px; padding: 10px 14px; border: 0; border-radius: 12px; background: var(--accent); color: #fff; text-align: left; font: inherit; cursor: pointer; }
+.ticketbtn svg { flex: none; width: 26px; height: 26px; }
+.ticketbtn span { display: flex; flex-direction: column; min-width: 0; }
+.ticketbtn b { font-size: 17px; }
+.ticketbtn small { font-size: 13px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ticketbtn:active { opacity: .8; }
