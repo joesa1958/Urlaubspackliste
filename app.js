@@ -793,20 +793,36 @@ async function reuseApply(id, sid, fromL, src) {
   const ph = src.photos && src.photos.length ? src.photos : src.photo ? [{ path: src.photo }] : [];
   if (!ph.length) return;
   const out = [];
+  const have = new Set(((stationsOf(id).find(y => y.id === sid) || {}).photos || []).flatMap(f => [f.path, f.from]).filter(Boolean));
   for (const [n, f] of ph.entries()) {
+    if (have.has(f.path) || (f.from && have.has(f.from))) continue; // schon übernommen
     try {
       const base = `/reisen/${id}/fotos/${sid}-${Date.now().toString(36)}${n}`;
       const a = await dbxApi('files/copy_v2', { from_path: f.path, to_path: base + '.jpg', autorename: true });
       const b = f.thumb ? await dbxApi('files/copy_v2', { from_path: f.thumb, to_path: base + '-klein.jpg', autorename: true }).catch(() => null) : null;
       const np = a.metadata.path_display, nt = b && b.metadata.path_display;
       if (photoMem.has(f.path)) photoMem.set(np, photoMem.get(f.path)); if (nt && photoMem.has(f.thumb)) photoMem.set(nt, photoMem.get(f.thumb));
-      out.push({ path: np, ...(nt ? { thumb: nt } : {}), title: f.path === src.photo });
+      out.push({ path: np, ...(nt ? { thumb: nt } : {}), from: f.from || f.path, title: f.path === src.photo });
     } catch (e) {}
   }
-  if (!out.length) { toast('Fotos konnten nicht kopiert werden'); return; }
+  if (!out.length) { if (ph.every(f => have.has(f.path) || (f.from && have.has(f.from)))) toast('Fotos sind schon da'); else toast('Fotos konnten nicht kopiert werden'); return; }
   const cur = stationsOf(id).find(y => y.id === sid) || {}, t = out.find(f => f.title);
   commit({ t: 'setStation', l: id, s: sid, patch: { photos: [...(cur.photos || []), ...out.map(({ title, ...f }) => f)], ...(!cur.photo && t ? { photo: t.path } : !cur.photo ? { photo: out[0].path } : {}) } });
   toast(`${out.length} Foto${out.length === 1 ? '' : 's'} übernommen`);
+}
+/* Doppelte Fotos einer Station finden (gleicher Inhalt laut Dropbox) und entfernen; das Titelbild bleibt */
+async function dedupePhotos(id, sid) {
+  const T = stationsOf(id).find(y => y.id === sid) || {}, P = T.photos || []; if (P.length < 2) return;
+  toast('Fotos werden verglichen …');
+  const hash = await Promise.all(P.map(f => dbxApi('files/get_metadata', { path: f.path }).then(m => m.content_hash).catch(() => null)));
+  if (hash.every(h => !h)) { toast('Vergleich gerade nicht möglich – besteht eine Verbindung?'); return; }
+  const order = P.map((f, k) => k).sort((a, b) => (P[b].path === T.photo) - (P[a].path === T.photo)); // Titelbild zuerst behalten
+  const seen = new Set(), drop = new Set();
+  order.forEach(k => { const h = hash[k]; if (!h) return; if (seen.has(h)) drop.add(k); else seen.add(h); });
+  if (!drop.size) { toast('Keine doppelten Fotos gefunden'); return; }
+  [...drop].forEach(k => [P[k].path, P[k].thumb].forEach(p => p && dbxApi('files/delete_v2', { path: p }).catch(() => {})));
+  commit({ t: 'setStation', l: id, s: sid, patch: { photos: P.filter((_, k) => !drop.has(k)) } });
+  toast(`${drop.size} doppelte${drop.size === 1 ? 's' : ''} Foto${drop.size === 1 ? '' : 's'} entfernt`);
 }
 async function addTripDocs(id, sid, files, fld = 'docs') {
   // Erst alle Dateien ganz einlesen: Dateien aus der Dropbox/iCloud (Dateien-App) liefert das iPhone sonst manchmal nicht vollständig
@@ -1201,6 +1217,7 @@ function vStation(id, sid) {
   parts.push(fold(!PH.length, 'photos', 'camera', 'Fotos', tcard('camera', 'Fotos', (PH.length ? `<div class="pgrid">${PH.map((f, k) => [f, k]).sort((a, b) => (b[0].path === T.photo) - (a[0].path === T.photo)).map(([f, k]) => { const src = photoSrc(f.thumb || f.path), title = T.photo === f.path;
       return `<div class="pcell ${title ? 'istitle' : ''}"><button class="pthumb" data-act="photoShow" data-st="${sid}" data-k="${k}" aria-label="Foto groß ansehen">${src ? `<img src="${src}" alt="">` : ''}</button>${title ? `<span class="pbadge">${I.star}</span>` : ''}${ed ? `<div class="pacts"><button class="iconbtn small" data-act="photoStar" data-st="${sid}" data-k="${k}" aria-label="${title ? 'Nicht mehr Titelbild' : 'Als Titelbild'}">${I.star}</button><button class="iconbtn small ${photoDelK === sid + ':' + k ? 'sure' : ''}" data-act="photoRm" data-st="${sid}" data-k="${k}" aria-label="Foto löschen">${photoDelK === sid + ':' + k ? 'Löschen?' : I.trash}</button></div>` : ''}</div>`; }).join('')}</div>${ed ? '<p class="hint" style="margin:6px 0 0">★ macht ein Foto zum Titelbild oben auf der Seite.</p>' : ''}` : '')
     + `<label class="tlink filebtn"><input type="file" accept="image/*" multiple data-photos="${id}" data-st="${sid}">${I.plus || '+'} Fotos hinzufügen</label>`
+    + (ed && PH.length > 1 ? `<button class="tlink" data-act="photoDedupe" data-st="${sid}" style="border:0;background:none;padding:0;font-family:inherit">${I.copy || ''}Doppelte Fotos entfernen</button>` : '')
     + (ed ? `<button class="tlink" data-act="photoPaste" data-st="${sid}" style="border:0;background:none;padding:0;font-family:inherit">${I.file || ''}Kopiertes Bild einfügen</button>` : ''))));
   parts.push(fold(!(T.links || []).length, 'links', 'link', 'Links', tcard('link', 'Links', linksHtml(sid, T))));
   parts.push(fold(!(T.contacts || []).length, 'contacts', 'user', 'Kontakte', tcard('user', 'Kontakte', contactsHtml(id, sid, T))));
@@ -1901,6 +1918,7 @@ document.addEventListener('click', e => {
       if (photoDelK !== el.dataset.st + ':' + k) { photoDelK = el.dataset.st + ':' + k; render(); break; }
       photoDelK = null; [f.path, f.thumb].forEach(p => p && dbxApi('files/delete_v2', { path: p }).catch(() => {}));
       commit({ t: 'setStation', l: id, s: T.id, patch: { photos: T.photos.filter((_, n) => n !== k), ...(T.photo === f.path ? { photo: '' } : {}) } }); toast('Foto gelöscht'); break; }
+    case 'photoDedupe': dedupePhotos(id, el.dataset.st); break;
     case 'reuseOpen': reuseOpen(id, el.dataset.st); break;
     case 'photoPaste': pastePhoto(id, el.dataset.st); break;
     case 'evCal': if (stationsOf(id)[0] && stationsOf(id)[0].from) calOpen(evIcs(id), meta(id).name); else toast('Bitte zuerst das Datum eintragen'); break;
@@ -2205,7 +2223,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 115;
+const APP_VERSION = 116;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
