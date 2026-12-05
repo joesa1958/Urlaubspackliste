@@ -1349,7 +1349,7 @@ function evIcs(id) {
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//joesa1958//Reisen//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
     `UID:${id}-${T.from}@joesa1958.github.io`, `DTSTAMP:${stamp}`, ...when, `SUMMARY:${e(name)}`,
     ...(T.place || T.host ? [`LOCATION:${e([T.host, T.place].filter(Boolean).join(', '))}`] : []), ...(info ? [`DESCRIPTION:${e(info)}`] : []),
-    'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${e(name)}`, `TRIGGER:${tm ? '-PT2H' : '-PT15H'}`, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    'END:VEVENT', 'END:VCALENDAR'].join('\r\n'); // ohne Erinnerung (Wunsch)
 }
 /* Titelbild aus der Zwischenablage (z. B. in der Mail kopiertes Plakat); das iPhone fragt mit „Einsetzen“ nach */
 async function pastePhoto(id, sid) {
@@ -2109,7 +2109,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 107;
+const APP_VERSION = 108;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
