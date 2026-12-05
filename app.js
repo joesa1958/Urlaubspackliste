@@ -1107,8 +1107,10 @@ function vStation(id, sid) {
        ${T.email ? `<a class="tlink" href="mailto:${esc(T.email)}">${I.mail || ''}${esc(T.email)}</a>` : ''}`));
   // Termine: Plätze, Bestellnummer und Preis stehen bei den Tickets
   const tkInfo = ed ? `<label class="tfield"><span>Plätze</span><textarea rows="2" class="tarea" data-st="${sid}" data-trip="seats" placeholder="z. B. Block A, Reihe 12, Platz 7\nBlock A, Reihe 12, Platz 8">${esc(T.seats || '')}</textarea></label>` + inp('booking', 'Bestellnummer') + inp('price', 'Preis', 'text', 'EUR 89,-')
-    : tlines([['Plätze', T.seats], ['Bestellnummer', T.booking], ['Preis', T.price && fmtPrice(T.price)]]);
-  parts.push(ev ? fold(!(T.docs || []).length && !T.seats && !T.booking && !T.price, 'docs', 'admit', 'Tickets', tcard('admit', 'Tickets', tkInfo + fileRows('docs', 'Ticket oder Bestellung hinzufügen (PDF)'))) : fileCard('docs', 'file', 'Reiseunterlagen', 'Unterlage hinzufügen'));
+      + `<label class="tcheck"><input type="checkbox" data-st="${sid}" data-trip="paper" ${T.paper ? 'checked' : ''}><span>Ticket nur auf Papier</span></label>`
+    : (T.paper ? `<div class="paperhint">${I.admit || ''}<span><b>Papierticket – mitnehmen!</b><small>Gibt es nur ausgedruckt, nicht in der App.</small></span></div>` : '')
+      + tlines([['Plätze', T.seats], ['Bestellnummer', T.booking], ['Preis', T.price && fmtPrice(T.price)]]);
+  parts.push(ev ? fold(!(T.docs || []).length && !T.seats && !T.booking && !T.price && !T.paper, 'docs', 'admit', 'Tickets', tcard('admit', 'Tickets', tkInfo + fileRows('docs', 'Ticket oder Bestellung hinzufügen (PDF)'))) : fileCard('docs', 'file', 'Reiseunterlagen', 'Unterlage hinzufügen'));
   // Notizen direkt nach den Reiseunterlagen (bei einer Station: Notizen der Reise, sonst eigene je Station)
   const notesTxt = multi ? T.notes : (L.trip || {}).notes;
   if (!multi) parts.push(fold(!notesTxt, 'notes', 'note', 'Notizen', tripNotes(L.trip || {})));
@@ -1343,7 +1345,7 @@ function evIcs(id) {
   const now = new Date(), stamp = `${now.getUTCFullYear()}${p2(now.getUTCMonth() + 1)}${p2(now.getUTCDate())}T${p2(now.getUTCHours())}${p2(now.getUTCMinutes())}00Z`;
   const when = tm ? [`DTSTART:${f(new Date(y, mo - 1, d, +tm[1], +tm[2]))}`, `DTEND:${f(new Date(y, mo - 1, d, +tm[1] + 3, +tm[2]))}`]
     : [`DTSTART;VALUE=DATE:${T.from.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${f(new Date(y, mo - 1, d + 1)).slice(0, 8)}`];
-  const info = [T.start && T.entry && `Einlass ${T.entry} Uhr`, T.seats && `Plätze:\n${T.seats}`, T.booking && `Bestellnummer: ${T.booking}`, T.price && `Preis: ${fmtPrice(T.price)}`].filter(Boolean).join('\n');
+  const info = [T.paper && 'Papierticket mitnehmen!', T.start && T.entry && `Einlass ${T.entry} Uhr`, T.seats && `Plätze:\n${T.seats}`, T.booking && `Bestellnummer: ${T.booking}`, T.price && `Preis: ${fmtPrice(T.price)}`].filter(Boolean).join('\n');
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//joesa1958//Reisen//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
     `UID:${id}-${T.from}@joesa1958.github.io`, `DTSTAMP:${stamp}`, ...when, `SUMMARY:${e(name)}`,
     ...(T.place || T.host ? [`LOCATION:${e([T.host, T.place].filter(Boolean).join(', '))}`] : []), ...(info ? [`DESCRIPTION:${e(info)}`] : []),
@@ -2107,7 +2109,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 104;
+const APP_VERSION = 105;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

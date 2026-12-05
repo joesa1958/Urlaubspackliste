@@ -451,3 +451,9 @@ textarea.tnotesview:focus { background: var(--bg); border-radius: 8px; box-shado
 .ticketbtn b { font-size: 17px; }
 .ticketbtn small { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ticketbtn:active { opacity: .8; }
+/* Hinweis „nur auf Papier“ bei Tickets */
+.paperhint { display: flex; align-items: center; gap: 12px; margin: 4px 0 10px; padding: 10px 14px; border-radius: 12px; background: #FBF1CF; border: 1.5px solid #E9D48A; color: #8A6700; }
+.paperhint svg { flex: none; width: 26px; height: 26px; }
+.paperhint span { display: flex; flex-direction: column; }
+.paperhint b { font-size: 16px; }
+.paperhint small { font-size: 13px; color: #6B5A1E; }
