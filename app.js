@@ -766,6 +766,48 @@ function showPhotos(paths, start = 0) {
   document.body.appendChild(ov);
   strip.scrollLeft = start * strip.clientWidth; load(start); load(start + 1); load(start - 1);
 }
+/* Feste Angaben einer früheren Station übernehmen (Hotel/Ort erneut besucht). Nicht übernommen: Daten, Buchung, Preis, Unterlagen, Notizen */
+const REUSE_FIELDS = ['host', 'place', 'lat', 'lon', 'room', 'breakfast', 'phone', 'email', 'url', 'accom', 'contact', 'contacts', 'links'];
+function reuseOpen(id, sid) {
+  const seen = new Set(), rows = [];
+  Object.keys(view.lists).filter(l => l !== id && view.lists[l].trip).forEach(l => stationsOf(l).forEach(x => {
+    if (!x.place && !x.host) return; const key = ((x.host || '') + '|' + (x.place || '')).toLowerCase(); if (seen.has(key)) return; seen.add(key);
+    rows.push({ l, x, when: x.from || view.lists[l].date || '' }); }));
+  rows.sort((a, b) => (b.when > a.when ? 1 : -1));
+  const ov = document.createElement('div'); ov.className = 'notesheet';
+  ov.innerHTML = `<div class="notecard" role="dialog" aria-modal="true"><div class="notehead"><b>Aus früherer Reise übernehmen</b><button class="iconbtn small" data-x aria-label="Schließen">✕</button></div>
+    <div class="notebody" style="white-space:normal;font-size:16px">${rows.length ? rows.map((r, n) => `<button class="reuserow" data-n="${n}"><b>${esc(r.x.host || r.x.name || meta(r.l).name)}</b><span>${esc(r.x.place || '')}</span><small>${esc(meta(r.l).name)}${r.when ? ' · ' + fmtDE(r.when) : ''}</small></button>`).join('')
+      : '<p style="color:var(--muted)">Noch keine früheren Stationen mit Adresse.</p>'}</div></div>`;
+  ov.addEventListener('click', ev => { ev.stopPropagation();
+    if (ev.target === ov || ev.target.closest('[data-x]')) { ov.remove(); return; }
+    const b = ev.target.closest('.reuserow'); if (!b) return; ov.remove(); reuseApply(id, sid, rows[+b.dataset.n].l, rows[+b.dataset.n].x); });
+  document.body.appendChild(ov);
+}
+async function reuseApply(id, sid, fromL, src) {
+  const T = stationsOf(id).find(y => y.id === sid) || {}, patch = {};
+  REUSE_FIELDS.forEach(k => { if (src[k] != null && src[k] !== '' && !(Array.isArray(src[k]) && !src[k].length)) patch[k] = JSON.parse(JSON.stringify(src[k])); });
+  if (src.host && (!T.name || T.name === 'Neue Station')) patch.name = src.name || src.host;
+  commit({ t: 'setStation', l: id, s: sid, patch });
+  toast('Übernommen – Datum, Buchung und Unterlagen bitte neu eintragen');
+  // Fotos in der Dropbox kopieren, damit Löschen in einer Reise die andere nicht trifft
+  const ph = src.photos && src.photos.length ? src.photos : src.photo ? [{ path: src.photo }] : [];
+  if (!ph.length) return;
+  const out = [];
+  for (const [n, f] of ph.entries()) {
+    try {
+      const base = `/reisen/${id}/fotos/${sid}-${Date.now().toString(36)}${n}`;
+      const a = await dbxApi('files/copy_v2', { from_path: f.path, to_path: base + '.jpg', autorename: true });
+      const b = f.thumb ? await dbxApi('files/copy_v2', { from_path: f.thumb, to_path: base + '-klein.jpg', autorename: true }).catch(() => null) : null;
+      const np = a.metadata.path_display, nt = b && b.metadata.path_display;
+      if (photoMem.has(f.path)) photoMem.set(np, photoMem.get(f.path)); if (nt && photoMem.has(f.thumb)) photoMem.set(nt, photoMem.get(f.thumb));
+      out.push({ path: np, ...(nt ? { thumb: nt } : {}), title: f.path === src.photo });
+    } catch (e) {}
+  }
+  if (!out.length) { toast('Fotos konnten nicht kopiert werden'); return; }
+  const cur = stationsOf(id).find(y => y.id === sid) || {}, t = out.find(f => f.title);
+  commit({ t: 'setStation', l: id, s: sid, patch: { photos: [...(cur.photos || []), ...out.map(({ title, ...f }) => f)], ...(!cur.photo && t ? { photo: t.path } : !cur.photo ? { photo: out[0].path } : {}) } });
+  toast(`${out.length} Foto${out.length === 1 ? '' : 's'} übernommen`);
+}
 async function addTripDocs(id, sid, files, fld = 'docs') {
   // Erst alle Dateien ganz einlesen: Dateien aus der Dropbox/iCloud (Dateien-App) liefert das iPhone sonst manchmal nicht vollständig
   const ready = [];
@@ -1119,7 +1161,7 @@ function vStation(id, sid) {
     return ''; };
   const parts = [];
   const fillBtn = `<button class="fillbtn" data-act="notesFill" data-st="${sid}">${I.note || ''} Aus Notizen übernehmen</button><p class="hint" style="margin:-4px 0 12px">${(L.trip || {}).notes ? `Füllt leere Felder aus den Notizen${multi ? ' der Reise' : ''}. Abweichungen werden nachgefragt.` : `Erst Text (z. B. aus der Buchungsmail) in die Notizen${multi ? ' der Reise' : ''} einfügen.`}</p>`;
-  if (ed) parts.push(`<div class="fillwrap">${fillBtn}</div>`);
+  if (ed) parts.push(`<div class="fillwrap">${fillBtn}<button class="fillbtn" data-act="reuseOpen" data-st="${sid}">${I.copy || ''} Aus früherer Reise übernehmen</button><p class="hint" style="margin:-4px 0 12px">Übernimmt Feste wie Adresse, Kontakte, Links und Fotos einer früheren ${ev ? 'Veranstaltung' : 'Unterkunft'}.</p></div>`);
   // altes Titelbild (vor den Fotos) einmalig in die Fotos übernehmen; das Titelbild wird jetzt per Stern bei den Fotos gewählt
   if (T.photo && !(T.photos || []).some(f => f.path === T.photo)) setTimeout(() => { const x = stationsOf(id).find(y => y.id === sid); if (x && x.photo && !(x.photos || []).some(f => f.path === x.photo)) commit({ t: 'setStation', l: id, s: sid, patch: { photos: [{ path: x.photo }, ...(x.photos || [])] } }); }, 0);
   if (ed && multi) parts.push(tcard('mappin', 'Station', inp('name', 'Name der Station', 'text', 'z. B. Hamburg') + `<button class="kindbtn ${main && main.id === sid ? 'task' : ''}" data-act="mainStation" data-st="${sid}">★ Hauptstation${main && main.id === sid ? '' : ' machen'}</button>`));
@@ -1859,6 +1901,7 @@ document.addEventListener('click', e => {
       if (photoDelK !== el.dataset.st + ':' + k) { photoDelK = el.dataset.st + ':' + k; render(); break; }
       photoDelK = null; [f.path, f.thumb].forEach(p => p && dbxApi('files/delete_v2', { path: p }).catch(() => {}));
       commit({ t: 'setStation', l: id, s: T.id, patch: { photos: T.photos.filter((_, n) => n !== k), ...(T.photo === f.path ? { photo: '' } : {}) } }); toast('Foto gelöscht'); break; }
+    case 'reuseOpen': reuseOpen(id, el.dataset.st); break;
     case 'photoPaste': pastePhoto(id, el.dataset.st); break;
     case 'evCal': if (stationsOf(id)[0] && stationsOf(id)[0].from) calOpen(evIcs(id), meta(id).name); else toast('Bitte zuerst das Datum eintragen'); break;
     case 'calAdd': case 'calShare': { const r = route(), f = findItem(view.lists[r.id], el.dataset.i); if (f) calAdd(f.item, meta(r.id).name, act === 'calShare'); break; }
@@ -2162,7 +2205,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 113;
+const APP_VERSION = 114;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

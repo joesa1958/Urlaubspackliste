@@ -484,3 +484,8 @@ html.scrolled .floatbar { transform: none; }
 .floatbar .fbtitle { flex: 1; min-width: 0; font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .floatbar .icons { display: flex; gap: 8px; }
 .floatbar .textbtn { color: #fff; }
+/* Auswahl „Aus früherer Reise übernehmen“ */
+.reuserow { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 10px 4px; border: 0; border-top: 1px solid var(--line2); background: none; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+.reuserow:first-child { border-top: 0; }
+.reuserow span { font-size: 15px; }
+.reuserow small { font-size: 13px; color: var(--muted); }
