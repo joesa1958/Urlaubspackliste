@@ -745,7 +745,7 @@ async function addTripPhotos(id, sid, files) {
       const path = mb.path_display || mb.path_lower, thumb = ms.path_display || ms.path_lower;
       try { photoMem.set(path, URL.createObjectURL(big)); photoMem.set(thumb, URL.createObjectURL(small)); } catch (e) {}
       const T = stationsOf(id).find(x => x.id === sid) || {};
-      commit({ t: 'setStation', l: id, s: sid, patch: { photos: [...(T.photos || []), { path, thumb }] } }); ok++;
+      commit({ t: 'setStation', l: id, s: sid, patch: { photos: [...(T.photos || []), { path, thumb }], ...(T.photo ? {} : { photo: path }) } }); ok++; // erstes Foto wird Titelbild
     } catch (e) { toast(e.message || 'Foto konnte nicht gespeichert werden'); }
   }
   if (ok) toast(ok === 1 ? 'Foto gespeichert' : `${ok} Fotos gespeichert`); else toast('Dieses Bildformat kann die App nicht lesen');
@@ -1120,7 +1120,8 @@ function vStation(id, sid) {
   const parts = [];
   const fillBtn = `<button class="fillbtn" data-act="notesFill" data-st="${sid}">${I.note || ''} Aus Notizen übernehmen</button><p class="hint" style="margin:-4px 0 12px">${(L.trip || {}).notes ? `Füllt leere Felder aus den Notizen${multi ? ' der Reise' : ''}. Abweichungen werden nachgefragt.` : `Erst Text (z. B. aus der Buchungsmail) in die Notizen${multi ? ' der Reise' : ''} einfügen.`}</p>`;
   if (ed) parts.push(`<div class="fillwrap">${fillBtn}</div>`);
-  if (ed) parts.push(tcard('camera', 'Titelbild', `<label class="tlink filebtn"><input type="file" accept="image/*" data-photo="${id}" data-st="${sid}">${I.camera || ''}${T.photo ? 'Anderes Foto wählen' : 'Foto wählen'}</label><button class="tlink" data-act="photoPaste" data-st="${sid}" style="border:0;background:none;padding:0;font-family:inherit">${I.file || ''}Kopiertes Bild einfügen</button>${T.photo ? `<button class="textbtn" data-act="photoDel" data-st="${sid}">Foto entfernen</button>` : ''}`));
+  // altes Titelbild (vor den Fotos) einmalig in die Fotos übernehmen; das Titelbild wird jetzt per Stern bei den Fotos gewählt
+  if (T.photo && !(T.photos || []).some(f => f.path === T.photo)) setTimeout(() => { const x = stationsOf(id).find(y => y.id === sid); if (x && x.photo && !(x.photos || []).some(f => f.path === x.photo)) commit({ t: 'setStation', l: id, s: sid, patch: { photos: [{ path: x.photo }, ...(x.photos || [])] } }); }, 0);
   if (ed && multi) parts.push(tcard('mappin', 'Station', inp('name', 'Name der Station', 'text', 'z. B. Hamburg') + `<button class="kindbtn ${main && main.id === sid ? 'task' : ''}" data-act="mainStation" data-st="${sid}">★ Hauptstation${main && main.id === sid ? '' : ' machen'}</button>`));
   if (ed && ev) parts.push(tcard('cal', 'Termin', `<label class="tfield"><span>Datum</span><input type="date" data-st="${sid}" data-trip="from" value="${esc(T.from || '')}"></label><div class="trow2">${inp('start', 'Beginn', 'time')}${inp('entry', 'Einlass', 'time')}</div>`));
   const tlines = rows => rows.filter(x => x[1]).map(([k, v]) => `<div class="tline">${k} ${String(v).includes('\n') ? `<b class="tmulti">${esc(v).replace(/\n/g, '<br>')}</b>` : `<b>${esc(v)}</b>`}</div>`).join('');
@@ -1156,8 +1157,9 @@ function vStation(id, sid) {
   if (!ev || (T.tickets || []).length) parts.push(fileCard('tickets', 'admit', 'Ausflüge &amp; Eintritt', 'Ausflug oder Eintritt hinzufügen'));
   const PH = T.photos || [];
   parts.push(fold(!PH.length, 'photos', 'camera', 'Fotos', tcard('camera', 'Fotos', (PH.length ? `<div class="pgrid">${PH.map((f, k) => { const src = photoSrc(f.thumb || f.path), title = T.photo === f.path;
-      return `<div class="pcell ${title ? 'istitle' : ''}"><button class="pthumb" data-act="photoShow" data-st="${sid}" data-k="${k}" aria-label="Foto groß ansehen">${src ? `<img src="${src}" alt="">` : ''}</button>${title ? `<span class="pbadge">${I.star}</span>` : ''}${ed ? `<div class="pacts"><button class="iconbtn small" data-act="photoStar" data-st="${sid}" data-k="${k}" aria-label="${title ? 'Nicht mehr Titelbild' : 'Als Titelbild'}">${I.star}</button><button class="iconbtn small ${photoDelK === sid + ':' + k ? 'sure' : ''}" data-act="photoRm" data-st="${sid}" data-k="${k}" aria-label="Foto löschen">${photoDelK === sid + ':' + k ? 'Löschen?' : I.trash}</button></div>` : ''}</div>`; }).join('')}</div>${ed ? '<p class="hint" style="margin:6px 0 0">★ macht ein Foto zum Titelbild.</p>' : ''}` : '')
-    + `<label class="tlink filebtn"><input type="file" accept="image/*" multiple data-photos="${id}" data-st="${sid}">${I.plus || '+'} Fotos hinzufügen</label>`)));
+      return `<div class="pcell ${title ? 'istitle' : ''}"><button class="pthumb" data-act="photoShow" data-st="${sid}" data-k="${k}" aria-label="Foto groß ansehen">${src ? `<img src="${src}" alt="">` : ''}</button>${title ? `<span class="pbadge">${I.star}</span>` : ''}${ed ? `<div class="pacts"><button class="iconbtn small" data-act="photoStar" data-st="${sid}" data-k="${k}" aria-label="${title ? 'Nicht mehr Titelbild' : 'Als Titelbild'}">${I.star}</button><button class="iconbtn small ${photoDelK === sid + ':' + k ? 'sure' : ''}" data-act="photoRm" data-st="${sid}" data-k="${k}" aria-label="Foto löschen">${photoDelK === sid + ':' + k ? 'Löschen?' : I.trash}</button></div>` : ''}</div>`; }).join('')}</div>${ed ? '<p class="hint" style="margin:6px 0 0">★ macht ein Foto zum Titelbild oben auf der Seite.</p>' : ''}` : '')
+    + `<label class="tlink filebtn"><input type="file" accept="image/*" multiple data-photos="${id}" data-st="${sid}">${I.plus || '+'} Fotos hinzufügen</label>`
+    + (ed ? `<button class="tlink" data-act="photoPaste" data-st="${sid}" style="border:0;background:none;padding:0;font-family:inherit">${I.file || ''}Kopiertes Bild einfügen</button>` : ''))));
   parts.push(fold(!(T.links || []).length, 'links', 'link', 'Links', tcard('link', 'Links', linksHtml(sid, T))));
   parts.push(fold(!(T.contacts || []).length, 'contacts', 'user', 'Kontakte', tcard('user', 'Kontakte', contactsHtml(id, sid, T))));
   if (!multi && !ev) parts.push(...tripCommon(id, m, false));
@@ -1395,11 +1397,11 @@ function evIcs(id) {
 }
 /* Titelbild aus der Zwischenablage (z. B. in der Mail kopiertes Plakat); das iPhone fragt mit „Einsetzen“ nach */
 async function pastePhoto(id, sid) {
-  if (!navigator.clipboard || !navigator.clipboard.read) { toast('Einfügen geht in diesem Browser nicht – bitte „Foto wählen“ nutzen'); return; }
+  if (!navigator.clipboard || !navigator.clipboard.read) { toast('Einfügen geht in diesem Browser nicht – bitte „Fotos hinzufügen“ nutzen'); return; }
   try {
     for (const item of await navigator.clipboard.read()) {
       const type = item.types.find(t => t.startsWith('image/'));
-      if (type) { const blob = await item.getType(type); setTripPhoto(id, sid, new File([blob], 'titelbild.' + (type.split('/')[1] || 'png').replace('jpeg', 'jpg'), { type })); return; }
+      if (type) { const blob = await item.getType(type); addTripPhotos(id, sid, [new File([blob], 'foto.' + (type.split('/')[1] || 'png').replace('jpeg', 'jpg'), { type })]); return; }
     }
     toast('In der Zwischenablage ist kein Bild – erst ein Bild kopieren');
   } catch (e) { toast('Kein Bild eingefügt'); }
@@ -2160,7 +2162,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 111;
+const APP_VERSION = 112;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
