@@ -750,12 +750,21 @@ async function addTripPhotos(id, sid, files) {
   }
   if (ok) toast(ok === 1 ? 'Foto gespeichert' : `${ok} Fotos gespeichert`); else toast('Dieses Bildformat kann die App nicht lesen');
 }
-/* Foto groß zeigen (Antippen schließt) */
-async function showPhoto(path) {
-  const ov = document.createElement('div'); ov.className = 'photoview'; ov.innerHTML = '<div class="pvwait">Foto wird geladen …</div>';
-  ov.addEventListener('click', ev => { ev.stopPropagation(); ov.remove(); }); document.body.appendChild(ov);
-  try { const src = photoMem.get(path) || (await dbxApi('files/get_temporary_link', { path })).link; ov.innerHTML = `<img src="${esc(src)}" alt="">`; }
-  catch (e) { ov.innerHTML = '<div class="pvwait">Foto nicht erreichbar – besteht eine Verbindung?</div>'; }
+/* Fotos groß zeigen: seitlich wischen zum nächsten, Antippen oder ✕ schließt */
+function showPhotos(paths, start = 0) {
+  const ov = document.createElement('div'); ov.className = 'photoview';
+  ov.innerHTML = `<div class="pvstrip">${paths.map(() => '<div class="pvslide"><div class="pvwait">Foto wird geladen …</div></div>').join('')}</div>`
+    + `<button class="pvclose" aria-label="Schließen">✕</button>${paths.length > 1 ? `<div class="pvcount">${start + 1} / ${paths.length}</div>` : ''}`;
+  const strip = ov.querySelector('.pvstrip'), slides = [...ov.querySelectorAll('.pvslide')], count = ov.querySelector('.pvcount');
+  const load = k => { const sl = slides[k]; if (!sl || sl.dataset.done) return; sl.dataset.done = '1'; const p = paths[k];
+    Promise.resolve(photoMem.get(p) || dbxApi('files/get_temporary_link', { path: p }).then(j => j.link))
+      .then(src => { sl.innerHTML = `<img src="${esc(src)}" alt="">`; }).catch(() => { sl.innerHTML = '<div class="pvwait">Foto nicht erreichbar – besteht eine Verbindung?</div>'; }); };
+  let moved = false;
+  strip.addEventListener('scroll', () => { moved = true; const k = Math.round(strip.scrollLeft / strip.clientWidth); if (count) count.textContent = `${k + 1} / ${paths.length}`; load(k); load(k + 1); load(k - 1); }, { passive: true });
+  strip.addEventListener('pointerdown', () => { moved = false; });
+  ov.addEventListener('click', ev => { ev.stopPropagation(); if (ev.target.closest('.pvclose') || !moved) ov.remove(); moved = false; });
+  document.body.appendChild(ov);
+  strip.scrollLeft = start * strip.clientWidth; load(start); load(start + 1); load(start - 1);
 }
 async function addTripDocs(id, sid, files, fld = 'docs') {
   // Erst alle Dateien ganz einlesen: Dateien aus der Dropbox/iCloud (Dateien-App) liefert das iPhone sonst manchmal nicht vollständig
@@ -1144,7 +1153,7 @@ function vStation(id, sid) {
   if (!ev || (T.tickets || []).length) parts.push(fileCard('tickets', 'admit', 'Ausflüge &amp; Eintritt', 'Ausflug oder Eintritt hinzufügen'));
   const PH = T.photos || [];
   parts.push(fold(!PH.length, 'photos', 'camera', 'Fotos', tcard('camera', 'Fotos', (PH.length ? `<div class="pgrid">${PH.map((f, k) => { const src = photoSrc(f.thumb || f.path), title = T.photo === f.path;
-      return `<div class="pcell ${title ? 'istitle' : ''}"><button class="pthumb" data-act="photoShow" data-path="${esc(f.path)}" aria-label="Foto groß ansehen">${src ? `<img src="${src}" alt="">` : ''}</button>${title ? `<span class="pbadge">${I.star}</span>` : ''}${ed ? `<div class="pacts"><button class="iconbtn small" data-act="photoStar" data-st="${sid}" data-k="${k}" aria-label="${title ? 'Nicht mehr Titelbild' : 'Als Titelbild'}">${I.star}</button><button class="iconbtn small ${photoDelK === sid + ':' + k ? 'sure' : ''}" data-act="photoRm" data-st="${sid}" data-k="${k}" aria-label="Foto löschen">${photoDelK === sid + ':' + k ? 'Löschen?' : I.trash}</button></div>` : ''}</div>`; }).join('')}</div>${ed ? '<p class="hint" style="margin:6px 0 0">★ macht ein Foto zum Titelbild.</p>' : ''}` : '')
+      return `<div class="pcell ${title ? 'istitle' : ''}"><button class="pthumb" data-act="photoShow" data-st="${sid}" data-k="${k}" aria-label="Foto groß ansehen">${src ? `<img src="${src}" alt="">` : ''}</button>${title ? `<span class="pbadge">${I.star}</span>` : ''}${ed ? `<div class="pacts"><button class="iconbtn small" data-act="photoStar" data-st="${sid}" data-k="${k}" aria-label="${title ? 'Nicht mehr Titelbild' : 'Als Titelbild'}">${I.star}</button><button class="iconbtn small ${photoDelK === sid + ':' + k ? 'sure' : ''}" data-act="photoRm" data-st="${sid}" data-k="${k}" aria-label="Foto löschen">${photoDelK === sid + ':' + k ? 'Löschen?' : I.trash}</button></div>` : ''}</div>`; }).join('')}</div>${ed ? '<p class="hint" style="margin:6px 0 0">★ macht ein Foto zum Titelbild.</p>' : ''}` : '')
     + `<label class="tlink filebtn"><input type="file" accept="image/*" multiple data-photos="${id}" data-st="${sid}">${I.plus || '+'} Fotos hinzufügen</label>`)));
   parts.push(fold(!(T.links || []).length, 'links', 'link', 'Links', tcard('link', 'Links', linksHtml(sid, T))));
   parts.push(fold(!(T.contacts || []).length, 'contacts', 'user', 'Kontakte', tcard('user', 'Kontakte', contactsHtml(id, sid, T))));
@@ -1837,7 +1846,7 @@ document.addEventListener('click', e => {
       ov.addEventListener('click', ev => { if (ev.target === ov || ev.target.closest('[data-close]')) { ev.stopPropagation(); ov.remove(); } });
       document.body.appendChild(ov); break;
     }
-    case 'photoShow': showPhoto(el.dataset.path); break;
+    case 'photoShow': { const T = stationsOf(id).find(y => y.id === el.dataset.st) || {}; showPhotos((T.photos || []).map(f => f.path), +el.dataset.k || 0); break; }
     case 'photoStar': { const T = stationsOf(id).find(y => y.id === el.dataset.st) || {}, f = (T.photos || [])[+el.dataset.k]; if (!f) break;
       if (T.photo && T.photo !== f.path && !(T.photos || []).some(x => x.path === T.photo)) dbxApi('files/delete_v2', { path: T.photo }).catch(() => {});
       commit({ t: 'setStation', l: id, s: T.id, patch: { photo: T.photo === f.path ? '' : f.path } }); toast(T.photo === f.path ? 'Titelbild entfernt' : 'Als Titelbild gesetzt'); break; }
@@ -2148,7 +2157,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 109;
+const APP_VERSION = 110;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
