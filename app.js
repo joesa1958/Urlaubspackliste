@@ -35,6 +35,7 @@ const fmtTime = ts => new Date(ts).toLocaleTimeString('de-DE', { hour: '2-digit'
 const I = {
   user: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
   mail: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6h17v12h-17zM3.5 6.5l8.5 6.5 8.5-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  star: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z" fill="currentColor"/></svg>',
   camera: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   file: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h7.5l4 4v13h-11.5zM13.5 3.5V8h4.5M9.5 12.5h5M9.5 16h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   mappin: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -727,9 +728,34 @@ async function setTripPhoto(id, sid, file0) {
     try { photoMem.set(meta_.path_display || meta_.path_lower, URL.createObjectURL(blob)); } catch (e) {}
     const old = (stationsOf(id).find(x => x.id === sid) || {}).photo;
     commit({ t: 'setStation', l: id, s: sid, patch: { photo: meta_.path_display || meta_.path_lower } });
-    if (old && old !== meta_.path_display) dbxApi('files/delete_v2', { path: old }).catch(() => {});
+    if (old && old !== meta_.path_display && !((stationsOf(id).find(x => x.id === sid) || {}).photos || []).some(f => f.path === old)) dbxApi('files/delete_v2', { path: old }).catch(() => {});
     toast('Titelbild gespeichert');
   } catch (e) { toast(e.message || 'Foto konnte nicht gespeichert werden'); }
+}
+/* Weitere Fotos je Station: groß (zum Ansehen) und klein (Vorschau) in der Dropbox unter /reisen/<Liste>/fotos/ */
+async function addTripPhotos(id, sid, files) {
+  const list = [...files]; let ok = 0;
+  for (const [n, f0] of list.entries()) {
+    toast(`Foto ${n + 1} von ${list.length} wird hochgeladen …`);
+    try {
+      const file = new Blob([await f0.arrayBuffer()], { type: f0.type || 'image/jpeg' });
+      const big = await shrinkImage(file, 1600), small = await shrinkImage(file, 360); if (!big || !small) continue;
+      const base = `/reisen/${id}/fotos/${sid}-${Date.now().toString(36)}${n}`;
+      const mb = await dbxPutFile(base + '.jpg', big), ms = await dbxPutFile(base + '-klein.jpg', small);
+      const path = mb.path_display || mb.path_lower, thumb = ms.path_display || ms.path_lower;
+      try { photoMem.set(path, URL.createObjectURL(big)); photoMem.set(thumb, URL.createObjectURL(small)); } catch (e) {}
+      const T = stationsOf(id).find(x => x.id === sid) || {};
+      commit({ t: 'setStation', l: id, s: sid, patch: { photos: [...(T.photos || []), { path, thumb }] } }); ok++;
+    } catch (e) { toast(e.message || 'Foto konnte nicht gespeichert werden'); }
+  }
+  if (ok) toast(ok === 1 ? 'Foto gespeichert' : `${ok} Fotos gespeichert`); else toast('Dieses Bildformat kann die App nicht lesen');
+}
+/* Foto groß zeigen (Antippen schließt) */
+async function showPhoto(path) {
+  const ov = document.createElement('div'); ov.className = 'photoview'; ov.innerHTML = '<div class="pvwait">Foto wird geladen …</div>';
+  ov.addEventListener('click', ev => { ev.stopPropagation(); ov.remove(); }); document.body.appendChild(ov);
+  try { const src = photoMem.get(path) || (await dbxApi('files/get_temporary_link', { path })).link; ov.innerHTML = `<img src="${esc(src)}" alt="">`; }
+  catch (e) { ov.innerHTML = '<div class="pvwait">Foto nicht erreichbar – besteht eine Verbindung?</div>'; }
 }
 async function addTripDocs(id, sid, files, fld = 'docs') {
   // Erst alle Dateien ganz einlesen: Dateien aus der Dropbox/iCloud (Dateien-App) liefert das iPhone sonst manchmal nicht vollständig
@@ -843,7 +869,7 @@ function linksHtml(sid, T) {
   return L.map((x, k) => linkEdit === sid + ':' + k ? form(x, k) : `<div class="tdoc"><a class="tlink" href="${esc(linkHref(x.u))}" target="_blank" rel="noopener">${I.link || ''}${esc(x.t || linkShort(x.u))}</a><button class="iconbtn small" data-act="linkEdit" data-st="${sid}" data-k="${k}" aria-label="Link bearbeiten">${I.edit}</button></div>`).join('')
     + (linkEdit === sid + ':neu' ? form({}, 'neu') : `<button class="tlink tadd" data-act="linkEdit" data-st="${sid}" data-k="neu">${I.plus || '+'} Link hinzufügen</button>`);
 }
-let docDel = null, docRen = null; // docRen = Pfad der Datei, die gerade umbenannt wird
+let docDel = null, docRen = null, photoDelK = null; // docRen = Pfad der Datei, die gerade umbenannt wird
 /* Beträge einheitlich: „130,87“, „€ 130,87“, „130.87 EUR“ → „EUR 130,87“; „89,00“ → „EUR 89,-“; anderer Text bleibt */
 function fmtPrice(v) {
   const m = String(v || '').trim().match(/^(?:EUR|€)?\s*(\d{1,3}(?:\.\d{3})*|\d+)(?:[,.](\d{1,2}|-))?\s*(?:EUR|€|Euro)?$/i);
@@ -1116,6 +1142,10 @@ function vStation(id, sid) {
   if (!multi) parts.push(fold(!notesTxt, 'notes', 'note', 'Notizen', tripNotes(L.trip || {})));
   else parts.push(fold(!notesTxt, 'notes', 'note', 'Notizen', tcard('note', 'Notizen', `<textarea class="tnotesview" data-st="${sid}" data-trip="notes" rows="1" placeholder="Notiz zu dieser Station …" aria-label="Notizen">${esc(T.notes || '')}</textarea>`))); // eigene Notizen je Station
   if (!ev || (T.tickets || []).length) parts.push(fileCard('tickets', 'admit', 'Ausflüge &amp; Eintritt', 'Ausflug oder Eintritt hinzufügen'));
+  const PH = T.photos || [];
+  parts.push(fold(!PH.length, 'photos', 'camera', 'Fotos', tcard('camera', 'Fotos', (PH.length ? `<div class="pgrid">${PH.map((f, k) => { const src = photoSrc(f.thumb || f.path), title = T.photo === f.path;
+      return `<div class="pcell ${title ? 'istitle' : ''}"><button class="pthumb" data-act="photoShow" data-path="${esc(f.path)}" aria-label="Foto groß ansehen">${src ? `<img src="${src}" alt="">` : ''}</button>${title ? `<span class="pbadge">${I.star}</span>` : ''}${ed ? `<div class="pacts"><button class="iconbtn small" data-act="photoStar" data-st="${sid}" data-k="${k}" aria-label="${title ? 'Nicht mehr Titelbild' : 'Als Titelbild'}">${I.star}</button><button class="iconbtn small ${photoDelK === sid + ':' + k ? 'sure' : ''}" data-act="photoRm" data-st="${sid}" data-k="${k}" aria-label="Foto löschen">${photoDelK === sid + ':' + k ? 'Löschen?' : I.trash}</button></div>` : ''}</div>`; }).join('')}</div>${ed ? '<p class="hint" style="margin:6px 0 0">★ macht ein Foto zum Titelbild.</p>' : ''}` : '')
+    + `<label class="tlink filebtn"><input type="file" accept="image/*" multiple data-photos="${id}" data-st="${sid}">${I.plus || '+'} Fotos hinzufügen</label>`)));
   parts.push(fold(!(T.links || []).length, 'links', 'link', 'Links', tcard('link', 'Links', linksHtml(sid, T))));
   parts.push(fold(!(T.contacts || []).length, 'contacts', 'user', 'Kontakte', tcard('user', 'Kontakte', contactsHtml(id, sid, T))));
   if (!multi && !ev) parts.push(...tripCommon(id, m, false));
@@ -1807,6 +1837,14 @@ document.addEventListener('click', e => {
       ov.addEventListener('click', ev => { if (ev.target === ov || ev.target.closest('[data-close]')) { ev.stopPropagation(); ov.remove(); } });
       document.body.appendChild(ov); break;
     }
+    case 'photoShow': showPhoto(el.dataset.path); break;
+    case 'photoStar': { const T = stationsOf(id).find(y => y.id === el.dataset.st) || {}, f = (T.photos || [])[+el.dataset.k]; if (!f) break;
+      if (T.photo && T.photo !== f.path && !(T.photos || []).some(x => x.path === T.photo)) dbxApi('files/delete_v2', { path: T.photo }).catch(() => {});
+      commit({ t: 'setStation', l: id, s: T.id, patch: { photo: T.photo === f.path ? '' : f.path } }); toast(T.photo === f.path ? 'Titelbild entfernt' : 'Als Titelbild gesetzt'); break; }
+    case 'photoRm': { const T = stationsOf(id).find(y => y.id === el.dataset.st) || {}, k = +el.dataset.k, f = (T.photos || [])[k]; if (!f) break;
+      if (photoDelK !== el.dataset.st + ':' + k) { photoDelK = el.dataset.st + ':' + k; render(); break; }
+      photoDelK = null; [f.path, f.thumb].forEach(p => p && dbxApi('files/delete_v2', { path: p }).catch(() => {}));
+      commit({ t: 'setStation', l: id, s: T.id, patch: { photos: T.photos.filter((_, n) => n !== k), ...(T.photo === f.path ? { photo: '' } : {}) } }); toast('Foto gelöscht'); break; }
     case 'photoPaste': pastePhoto(id, el.dataset.st); break;
     case 'evCal': if (stationsOf(id)[0] && stationsOf(id)[0].from) calOpen(evIcs(id), meta(id).name); else toast('Bitte zuerst das Datum eintragen'); break;
     case 'calAdd': case 'calShare': { const r = route(), f = findItem(view.lists[r.id], el.dataset.i); if (f) calAdd(f.item, meta(r.id).name, act === 'calShare'); break; }
@@ -1830,7 +1868,7 @@ document.addEventListener('click', e => {
       break;
     }
     case 'geoRetry': { const T = stationsOf(id).find(y => y.id === el.dataset.st) || {}; if (T.place) { toast('Suche den Ort …'); geocode(id, T.id, T.place); } break; }
-    case 'photoDel': { const T = stationsOf(id).find(y => y.id === el.dataset.st) || {}; if (T.photo) { dbxApi('files/delete_v2', { path: T.photo }).catch(() => {}); commit({ t: 'setStation', l: id, s: T.id, patch: { photo: '' } }); } break; }
+    case 'photoDel': { const T = stationsOf(id).find(y => y.id === el.dataset.st) || {}; if (T.photo) { if (!(T.photos || []).some(f => f.path === T.photo)) dbxApi('files/delete_v2', { path: T.photo }).catch(() => {}); commit({ t: 'setStation', l: id, s: T.id, patch: { photo: '' } }); } break; }
     case 'docOpen': { const T = stationsOf(id).find(y => y.id === el.dataset.st) || {}, d = (T[el.dataset.f || 'docs'] || [])[+el.dataset.k]; if (d) openTripDoc(id, d.path); break; }
     case 'docDel': docDel = (el.dataset.f || 'docs') + ':' + el.dataset.k; render(); break;
     case 'cEdit': cEdit = { id, sid: el.dataset.st, k: +el.dataset.k }; render(); { const f = document.querySelector('.cform input'); if (f) f.focus(); } break;
@@ -2009,6 +2047,7 @@ document.addEventListener('submit', async e => {
 });
 document.addEventListener('change', e => { if (e.target.matches('input[type=file]')) setTimeout(pickDone, 0); }, true);
 document.addEventListener('change', async e => {
+  if (e.target.matches('input[data-photos]')) { const fs = [...(e.target.files || [])]; e.target.value = ''; if (fs.length) addTripPhotos(e.target.dataset.photos, e.target.dataset.st, fs); return; }
   if (e.target.matches('input[data-photo]')) { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) setTripPhoto(e.target.dataset.photo, e.target.dataset.st, f); return; }
   if (e.target.matches('input[data-vcf]')) {
     const f = e.target.files && e.target.files[0], id = e.target.dataset.vcf, sid = e.target.dataset.st; if (!f) return;
@@ -2109,7 +2148,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 108;
+const APP_VERSION = 109;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
