@@ -1075,8 +1075,11 @@ function tripCommon(id, m, notes = true) {
 function heroHtml(photo, color, back, backLabel, title, sub, right) {
   return `<header class="hero trip ${photo ? '' : 'nophoto'}" style="--herobg:${FARBEN[color][1]}">${photo ? `<img src="${photo}" alt="">` : ''}<div class="inner">
       <div class="bar"><a class="iconbtn heroback" href="${back}" aria-label="Zurück">${I.back}</a><div class="icons">${refreshBtn()}${right}</div></div>
-      <div><h1>${esc(title)}</h1>${sub ? `<div class="herosub">${sub}</div>` : ''}</div></div></header>`;
+      <div><h1>${esc(title)}</h1>${sub ? `<div class="herosub">${sub}</div>` : ''}</div></div></header>
+    <div class="floatbar" style="--herobg:${FARBEN[color][1]}"><a class="iconbtn" href="${back}" aria-label="Zurück">${I.back}</a><span class="fbtitle">${esc(title)}</span><div class="icons">${right}</div></div>`;
 }
+/* Beim Herunterscrollen bleibt oben eine schmale Leiste mit Zurück und Stift/Fertig sichtbar */
+addEventListener('scroll', () => { const h = document.querySelector('.hero.trip'); document.documentElement.classList.toggle('scrolled', !!h && scrollY > h.offsetHeight - 70); }, { passive: true });
 function vTrip(id) {
   const S = stationsOf(id);
   return S.length > 1 ? vTripOverview(id) : vStation(id, S[0].id);
@@ -2157,7 +2160,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 110;
+const APP_VERSION = 111;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
