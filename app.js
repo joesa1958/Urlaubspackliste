@@ -1345,7 +1345,7 @@ function evIcs(id) {
   const now = new Date(), stamp = `${now.getUTCFullYear()}${p2(now.getUTCMonth() + 1)}${p2(now.getUTCDate())}T${p2(now.getUTCHours())}${p2(now.getUTCMinutes())}00Z`;
   const when = tm ? [`DTSTART:${f(new Date(y, mo - 1, d, +tm[1], +tm[2]))}`, `DTEND:${f(new Date(y, mo - 1, d, +tm[1] + 3, +tm[2]))}`]
     : [`DTSTART;VALUE=DATE:${T.from.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${f(new Date(y, mo - 1, d + 1)).slice(0, 8)}`];
-  const info = [T.paper && 'Papierticket mitnehmen!', T.start && T.entry && `Einlass ${T.entry} Uhr`, T.seats && `Plätze:\n${T.seats}`, T.booking && `Bestellnummer: ${T.booking}`, T.price && `Preis: ${fmtPrice(T.price)}`].filter(Boolean).join('\n');
+  const info = [T.paper && 'Papierticket mitnehmen!', T.start && T.entry && `Einlass ${T.entry} Uhr`, T.seats && `Plätze:\n${T.seats}`, T.price && `Preis: ${fmtPrice(T.price)}`] // Bestellnummer nicht: das iPhone hält sie sonst für eine Telefonnummer.filter(Boolean).join('\n');
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//joesa1958//Reisen//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
     `UID:${id}-${T.from}@joesa1958.github.io`, `DTSTAMP:${stamp}`, ...when, `SUMMARY:${e(name)}`,
     ...(T.place || T.host ? [`LOCATION:${e([T.host, T.place].filter(Boolean).join(', '))}`] : []), ...(info ? [`DESCRIPTION:${e(info)}`] : []),
@@ -2109,7 +2109,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 105;
+const APP_VERSION = 106;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
