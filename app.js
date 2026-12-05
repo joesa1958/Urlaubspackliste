@@ -770,8 +770,8 @@ function showPhotos(paths, start = 0) {
 const REUSE_FIELDS = ['host', 'place', 'lat', 'lon', 'room', 'breakfast', 'phone', 'email', 'url', 'accom', 'contact', 'contacts', 'links'];
 function reuseOpen(id, sid) {
   const seen = new Set(), rows = [];
-  Object.keys(view.lists).filter(l => l !== id && view.lists[l].trip).forEach(l => stationsOf(l).forEach(x => {
-    if (!x.place && !x.host) return; const key = ((x.host || '') + '|' + (x.place || '')).toLowerCase(); if (seen.has(key)) return; seen.add(key);
+  Object.keys(view.lists).filter(l => view.lists[l].trip).forEach(l => stationsOf(l).forEach(x => {
+    if ((l === id && x.id === sid) || (!x.place && !x.host)) return; // auch andere Stationen derselben Reise (z. B. Hin- und Rückweg im selben Hotel) const key = ((x.host || '') + '|' + (x.place || '')).toLowerCase(); if (seen.has(key)) return; seen.add(key);
     rows.push({ l, x, when: x.from || view.lists[l].date || '' }); }));
   rows.sort((a, b) => (b.when > a.when ? 1 : -1));
   const ov = document.createElement('div'); ov.className = 'notesheet';
@@ -2205,7 +2205,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 114;
+const APP_VERSION = 115;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
