@@ -1184,6 +1184,7 @@ function vStation(id, sid) {
   if (ed && ev) parts.push(tcard('cal', 'Termin', `<label class="tfield"><span>Datum</span><input type="date" data-st="${sid}" data-trip="from" value="${esc(T.from || '')}"></label><div class="trow2">${inp('start', 'Beginn', 'time')}${inp('entry', 'Einlass', 'time')}</div>`));
   const tlines = rows => rows.filter(x => x[1]).map(([k, v]) => `<div class="tline">${k} ${String(v).includes('\n') ? `<b class="tmulti">${esc(v).replace(/\n/g, '<br>')}</b>` : `<b>${esc(v)}</b>`}</div>`).join('');
   if (!ed && ev) parts.push(fold(!T.from && !T.start && !T.entry, 'termin', 'cal', 'Termin', tcard('cal', 'Termin', tlines([['Beginn', T.start && T.start + ' Uhr'], ['Einlass', T.entry && T.entry + ' Uhr']]) + (T.from ? `<span class="calrow"><button class="callink" data-act="evCal">${I.cal || ''}In den Kalender</button></span>` : ''))));
+  if (!ed && !ev && T.from) parts.push(tcard('cal', 'Zeitraum', tlines([[multi ? 'Anreise' : 'Abreise', legDate(T.from)], [multi ? 'Abreise' : 'Rückkehr', T.to && T.to !== T.from && legDate(T.to)]]) + `<span class="calrow"><button class="callink" data-act="stCal" data-st="${sid}">${I.cal || ''}In den Kalender</button></span>`));
   if (ed && !ev) parts.push(tcard('cal', 'Zeitraum', `<div class="trow2"><label class="tfield"><span>${multi ? 'Anreise' : 'Abreise'}</span><input type="date" data-st="${sid}" data-trip="from" value="${esc(T.from || '')}"></label><label class="tfield"><span>${multi ? 'Abreise' : 'Rückkehr'}</span><input type="date" data-st="${sid}" data-trip="to" value="${esc(T.to || '')}"></label></div>`));
   // Zieladresse: wohin es geht – Privatadresse (z. B. Familie) oder Unterkunft
   parts.push(fold(!T.place && !T.host, 'ort', 'mappin', 'Ort', tcard('mappin', 'Ort', ed ? map + inp('host', ev ? 'Veranstaltungsort' : 'Bei wem / Unterkunft', 'text', ev ? 'z. B. Philharmonie' : 'z. B. bei Familie Muster, Hotel …') + `<label class="tfield"><span>Adresse</span><textarea rows="2" class="tarea" data-st="${sid}" data-trip="place" placeholder="Straße Hausnummer, PLZ Ort" enterkeyhint="done">${esc(T.place || '')}</textarea></label>`
@@ -1453,6 +1454,17 @@ function evIcs(id) {
     `UID:${id}-${T.from}@joesa1958.github.io`, `DTSTAMP:${stamp}`, ...when, `SUMMARY:${e(name)}`,
     ...(T.place || T.host ? [`LOCATION:${e([T.host, T.place].filter(Boolean).join(', '))}`] : []), ...(info ? [`DESCRIPTION:${e(info)}`] : []),
     'END:VEVENT', 'END:VCALENDAR'].join('\r\n'); // ohne Erinnerung (Wunsch)
+}
+/* Station als ganztägiger Kalendereintrag: Name der Station, Ort, von Anreise bis Abreise (Abreisetag zählt mit), ohne Erinnerung */
+function stIcs(id, sid) {
+  const S = stationsOf(id), T = S.find(x => x.id === sid) || {}, name = S.length > 1 ? (T.name || meta(id).name) : meta(id).name;
+  const e = v => String(v || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1'), p2 = n => String(n).padStart(2, '0');
+  const d8 = dt => `${dt.getFullYear()}${p2(dt.getMonth() + 1)}${p2(dt.getDate())}`, last = dParts(T.to && T.to >= T.from ? T.to : T.from);
+  const now = new Date(), stamp = `${now.getUTCFullYear()}${p2(now.getUTCMonth() + 1)}${p2(now.getUTCDate())}T${p2(now.getUTCHours())}${p2(now.getUTCMinutes())}00Z`;
+  const loc = [T.host, (T.place || '').replace(/\s*\n\s*/g, ', ')].filter(Boolean).join(', ');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//joesa1958//Reisen//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+    `UID:${id}-${sid}-${T.from}@joesa1958.github.io`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${T.from.replace(/-/g, '')}`, `DTEND;VALUE=DATE:${d8(new Date(last[0], last[1] - 1, last[2] + 1))}`,
+    `SUMMARY:${e(name)}`, ...(loc ? [`LOCATION:${e(loc)}`] : []), 'TRANSP:TRANSPARENT', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
 }
 /* Titelbild aus der Zwischenablage (z. B. in der Mail kopiertes Plakat); das iPhone fragt mit „Einsetzen“ nach */
 async function pastePhoto(id, sid) {
@@ -1922,6 +1934,7 @@ document.addEventListener('click', e => {
     case 'reuseOpen': reuseOpen(id, el.dataset.st); break;
     case 'photoPaste': pastePhoto(id, el.dataset.st); break;
     case 'evCal': if (stationsOf(id)[0] && stationsOf(id)[0].from) calOpen(evIcs(id), meta(id).name); else toast('Bitte zuerst das Datum eintragen'); break;
+    case 'stCal': { const S = stationsOf(id), T = S.find(y => y.id === el.dataset.st); if (T && T.from) calOpen(stIcs(id, T.id), S.length > 1 ? (T.name || meta(id).name) : meta(id).name); else toast('Bitte zuerst das Datum eintragen'); break; }
     case 'calAdd': case 'calShare': { const r = route(), f = findItem(view.lists[r.id], el.dataset.i); if (f) calAdd(f.item, meta(r.id).name, act === 'calShare'); break; }
     case 'tripEdit': { const k = id + ':' + el.dataset.st; tripEdit = tripEdit === k ? null : k; docDel = null; stDel = null; render(); break; }
     case 'addStation': {
@@ -2223,7 +2236,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 117;
+const APP_VERSION = 118;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
