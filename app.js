@@ -213,7 +213,70 @@ const FARBEN = { // [Seitenhintergrund, Farbe, dunkel] – deutlich unterscheidb
   rot: ['#FCE4E1', '#D63A2F', '#9E2419'], rotbraun: ['#FDEBDB', '#E07415', '#A65208'], gelb: ['#FBF1CF', '#C29200', '#8A6700']
 };
 const ICONS = ['suitcase', 'money', 'gift', 'advent', 'sea', 'island', 'lighthouse', 'beach', 'boat', 'palm', 'plane', 'city', 'mountain', 'van', 'go', 'tent', 'home', 'bag', 'cart', 'bike', 'snow', 'sun', 'drop', 'flame', 'bolt', 'wrench', 'key', 'medic', 'paw', 'flag', 'list'];
-const ITEM_ICONS = ['gift', 'money', 'advent', 'sea', 'island', 'lighthouse', 'beach', 'boat', 'palm', 'suitcase', 'plane', 'bike', 'awning', 'window', 'door', 'cabinet', 'lock', 'toilet', 'fan', 'wedge', 'fuel', 'oil', 'canister', 'wiper', 'gasbottle', 'waste', 'gauge', 'nav', 'bikini', 'rainshirt', 'plant', 'shield', 'tap', 'bottle', 'roll', 'doc', 'map', 'box', 'bowl', 'dogfood', 'leash', 'blanket', 'bed', 'shoe', 'shirt', 'umbrella', 'pill', 'cream', 'tooth', 'scissors', 'glasses', 'towel', 'bug', 'torch', 'headphones', 'laptop', 'dice', 'binoculars', 'gem', 'coffee', 'cheese', 'jar', 'apple', 'egg', 'beer', 'wine', 'pot', 'step', 'support', 'plug', 'bolt', 'drop', 'flame', 'tire', 'light', 'fridge', 'trash', 'key', 'wrench', 'medic', 'snow', 'sun', 'paw', 'flag', 'water', 'spirits', 'nuts', 'choco', 'capsule', 'can', 'milk', 'sandwich', 'honey', 'pyjama', 'washer', 'laundrybag', 'bedding', 'pillow', 'bathrobe', 'slippers', 'deo', 'nailpolish', 'careset', 'shampoo', 'dryer', 'brush', 'dishsoap', 'swab', 'lintroller', 'shaver', 'snore', 'dog', 'napf', 'scale', 'muzzle', 'collar', 'tickfork', 'vaccpass', 'harness', 'flexi', 'powerbank', 'cable', 'tablet', 'watch', 'ticket', 'idcard', 'wallet'];
+const ITEM_GROUPS = [ // Symbolauswahl für Packpunkte: Gruppen, darin [Symbol-ID, 'Name, Suchbegriffe']. IDs nie ändern – sie stehen so in den Listen.
+  ['Kleidung und Wäsche', [
+    ['shirt', 'T-Shirt, Hemd, Oberteil, Kleidung, Pulli'], ['pyjama', 'Schlafanzug, Pyjama, Nachthemd, Nachtwäsche'], ['rainshirt', 'Regenkleidung, Regenjacke, Regen, Jacke, Poncho'],
+    ['bathrobe', 'Bademantel, Morgenmantel'], ['bikini', 'Badesachen, Bikini, Badehose, Badeanzug, Schwimmen'], ['towel', 'Handtuch, Badetuch, Strandtuch'],
+    ['shoe', 'Schuhe, Wanderschuhe, Turnschuhe, Stiefel'], ['slippers', 'Badelatschen, Latschen, Schlappen, Flip-Flops, Hausschuhe, Sandalen'],
+    ['umbrella', 'Regenschirm, Schirm'], ['glasses', 'Brille, Sonnenbrille, Lesebrille'], ['gem', 'Schmuck, Ring, Kette, Uhr'],
+    ['washer', 'Waschmaschine, Wäsche waschen, Waschsalon'], ['laundrybag', 'Wäschesack, Wäschebeutel, Schmutzwäsche']]],
+  ['Kosmetik und Körperpflege', [
+    ['tooth', 'Zahnbürste, Zahnpasta, Zähne, Zahnpflege'], ['shampoo', 'Duschgel, Shampoo, Seife, Pumpflasche, Duschen'], ['deo', 'Deo, Deodorant, Spray, Parfüm'],
+    ['cream', 'Creme, Sonnencreme, Tube, Lotion, Sonnenschutz'], ['careset', 'Pflegemittel, Tiegel, Gesichtscreme, Kosmetik'], ['nailpolish', 'Nagelpflege, Nagellack, Nägel, Maniküre'],
+    ['scissors', 'Schere, Nagelschere'], ['swab', 'Wattestäbchen, Ohrenstäbchen, Q-Tips, Watte'], ['shaver', 'Rasierapparat, Rasierer, elektrisch, Rasieren'],
+    ['dryer', 'Fön, Föhn, Haartrockner, Haare']]],
+  ['Medikamente und Gesundheit', [
+    ['medic', 'Erste Hilfe, Verbandskasten, Apotheke, Reiseapotheke, Notfall'], ['pill', 'Medikamente, Tabletten, Pillen, Arznei'],
+    ['bug', 'Insektenschutz, Mückenschutz, Mücken, Insekten, Autan'], ['snore', 'Schnarchspange, Schnarchen, Schiene, Aufbissschiene, Schlafen']]],
+  ['Technik und Elektronik', [
+    ['laptop', 'Laptop, Notebook, Computer, MacBook'], ['tablet', 'Tablet, iPad'], ['watch', 'Apple Watch, Smartwatch, Uhr, Armbanduhr'],
+    ['headphones', 'Kopfhörer, AirPods, Musik'], ['powerbank', 'Powerbank, Akku, Zusatzakku'], ['cable', 'Ladekabel, Kabel, USB, Ladegerät, Netzteil, Laden'],
+    ['torch', 'Taschenlampe, Lampe, Stirnlampe']]],
+  ['Lebensmittel und Getränke', [
+    ['water', 'Mineralwasser, Wasser, Sprudel, Getränke'], ['bottle', 'Flasche, Getränk, Saft'], ['milk', 'Milch, Milchtüte, Hafermilch'],
+    ['coffee', 'Kaffee, Tee, Tasse, Becher'], ['capsule', 'Kaffeekapseln, Nespresso, Kapseln, Pads'], ['beer', 'Bier, Krug'], ['wine', 'Wein, Weinglas, Sekt'],
+    ['spirits', 'Spirituosen, Schnaps, Whisky, Likör, Alkohol, Drink'], ['apple', 'Obst, Apfel, Früchte'], ['egg', 'Eier, Ei, Frühstück'], ['cheese', 'Käse, Aufschnitt'],
+    ['sandwich', 'Proviant, belegtes Brot, Brot, Stulle, Brötchen, Snack, Butterbrot'], ['nuts', 'Nüsse, Snacks, Studentenfutter'], ['choco', 'Schokolade, Süßigkeiten, Naschen'],
+    ['jar', 'Glas, Marmelade, Aufstrich, Einmachglas'], ['honey', 'Honigglas, Honig'], ['can', 'Konserven, Dose, Konservendose, Vorrat']]],
+  ['Hund', [
+    ['dog', 'Hund, Lina, Haustier'], ['paw', 'Pfote, Hund, Tier'], ['dogfood', 'Hundefutter, Futter, Leckerli, Knochen'], ['napf', 'Futternapf, Napf, Wassernapf, Fressnapf'],
+    ['bowl', 'Schüssel, Napf, warmes Essen'], ['leash', 'Hundeleine, Leine'], ['flexi', 'Flexileine, Rollleine, Leine'], ['harness', 'Hundegeschirr, Geschirr, Brustgeschirr'],
+    ['collar', 'Halsband, Hundemarke, Marke'], ['muzzle', 'Hundemaulkorb, Maulkorb'], ['tickfork', 'Zeckenzange, Zecken, Pinzette'],
+    ['vaccpass', 'Impfpass, Heimtierausweis, EU-Heimtierausweis, Tierarzt'], ['scale', 'Waage, Gewicht, Wiegen']]],
+  ['Haushalt und Unterkunft', [
+    ['bed', 'Bett, Schlafen, Übernachtung'], ['pillow', 'Kopfkissen, Kissen'], ['blanket', 'Decke, Bettdecke, Kuscheldecke'], ['bedding', 'Bettwäsche, Bezug, Laken, Bettlaken'],
+    ['pot', 'Topf, Kochen, Geschirr, Küche'], ['fridge', 'Kühlschrank, Kühlbox, Kühlen'], ['dishsoap', 'Spülmittel, Abwasch, Spülen, Pril'], ['brush', 'Reinigungsbürste, Bürste, Putzen, Schrubber'],
+    ['lintroller', 'Fusselroller, Fusselbürste, Tierhaare'], ['roll', 'Toilettenpapier, Klopapier, Küchenrolle, Papier'], ['trash', 'Müll, Mülltüten, Abfall, Mülleimer'],
+    ['toilet', 'Toilette, WC, Klo, Kassette'], ['light', 'Licht, Lampe, Glühbirne, Beleuchtung'], ['fan', 'Lüfter, Ventilator, Lüften, Dachlüfter'],
+    ['window', 'Fenster, Dachfenster, Rollo'], ['door', 'Tür, Eingang'], ['cabinet', 'Schrank, Staufach, Schublade, Klappen'], ['lock', 'Schloss, Abschließen, Sicherung'],
+    ['key', 'Schlüssel, Hausschlüssel, Autoschlüssel'], ['plant', 'Pflanzen, Blumen, Gießen'], ['box', 'Kiste, Box, Paket, Karton']]],
+  ['Dokumente und Finanzen', [
+    ['idcard', 'Ausweise, Personalausweis, Reisepass, Pass, Führerschein'], ['ticket', 'Fahrkarten, Ticket, Tickets, Eintrittskarte, Fahrschein'], ['doc', 'Dokumente, Unterlagen, Papiere, Buchung, Vertrag'],
+    ['wallet', 'Geldbörse, Portemonnaie, Brieftasche, Geldbeutel'], ['money', 'Geld, Bargeld, Euro, Scheine, Karten'], ['shield', 'Versicherung, Schutz, Sicherheit'],
+    ['map', 'Karte, Landkarte, Straßenkarte, Reiseführer']]],
+  ['Freizeit und Reisen', [
+    ['suitcase', 'Koffer, Gepäck, Reisetasche'], ['plane', 'Flugzeug, Flug, Fliegen'], ['bike', 'Fahrrad, Rad, E-Bike, Radfahren'], ['boat', 'Boot, Segelboot, Fähre, Schiff'],
+    ['sea', 'Meer, Wellen, See, Wasser'], ['island', 'Insel'], ['beach', 'Strand, Sonnenschirm'], ['palm', 'Palme, Süden, Urlaub'], ['lighthouse', 'Leuchtturm, Küste'],
+    ['binoculars', 'Fernglas, Ausblick, Vögel'], ['dice', 'Spiele, Würfel, Gesellschaftsspiele'], ['sun', 'Sonne, Sommer, Hitze, Sonnenschutz'], ['snow', 'Schnee, Winter, Kälte, Ski']]],
+  ['Fahrzeug und Zubehör', [
+    ['fuel', 'Tanken, Diesel, Tankstelle, Benzin'], ['oil', 'Öl, Motoröl, Ölstand'], ['canister', 'Kanister, Reservekanister, AdBlue'], ['tire', 'Reifen, Rad, Ersatzrad'],
+    ['gauge', 'Reifendruck, Manometer, Druck, Anzeige'], ['wiper', 'Scheibenwischer, Wischwasser, Scheibe'], ['nav', 'Navi, Navigation, Route'], ['wedge', 'Auffahrkeile, Keile, Ausgleichskeile'],
+    ['step', 'Trittstufe, Stufe, Einstieg'], ['support', 'Stützen, Hubstützen, Kurbelstützen'], ['awning', 'Markise, Vorzelt, Sonnendach'], ['gasbottle', 'Gasflasche, Gas, Propan'],
+    ['flame', 'Gas, Heizung, Flamme, Feuer, Grill'], ['tap', 'Wasserhahn, Frischwasser, Wasser füllen'], ['drop', 'Wasser, Tropfen, Frischwasser'], ['waste', 'Abwasser, Grauwasser, Ablassen, Entsorgen'],
+    ['plug', 'Landstrom, Stecker, Strom, Steckdose, CEE'], ['bolt', 'Strom, Batterie, Bordbatterie, Laden'], ['wrench', 'Werkzeug, Schraubenschlüssel, Reparatur']]],
+  ['Sonstiges', [
+    ['gift', 'Geschenk, Mitbringsel, Geburtstag'], ['advent', 'Advent, Adventskranz, Kerzen, Weihnachten'], ['flag', 'Flagge, Fahne, Ziel']]]
+];
+const ITEM_ICONS = ITEM_GROUPS.flatMap(g => g[1].map(x => x[0]));
+/* Suche in der Symbolauswahl: Groß/klein und Umlaute egal (ü = ue = u), alle Wörter müssen vorkommen */
+const icoNorm = t => String(t || '').toLowerCase().replace(/ä|ae/g, 'a').replace(/ö|oe/g, 'o').replace(/ü|ue/g, 'u').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
+const icoHit = (terms, q) => { const t = ' ' + icoNorm(terms); return icoNorm(q).split(' ').every(w => t.includes(w)); };
+let iconQ = '';
+function filterIcons(box) {
+  if (!box) return; let n = 0;
+  box.querySelectorAll('.icogroup').forEach(g => { let k = 0; g.querySelectorAll('[data-q]').forEach(b => { const on = !iconQ || icoHit(b.dataset.q, iconQ); b.hidden = !on; if (on) k++; }); g.hidden = !k; n += k; });
+  const e = box.querySelector('.iconone'); if (e) e.hidden = !!n;
+}
 /* Eigene Symbole: jedes Emoji ist als Symbol erlaubt (wird wie die eingebauten gespeichert) */
 const isEmo = v => typeof v === 'string' && !!v && !I[v] && [...v].length <= 12 && /\p{Extended_Pictographic}/u.test(v);
 const ico = v => I[v] || (isEmo(v) ? `<span class="emo">${esc(v)}</span>` : '');
@@ -1600,7 +1663,8 @@ function vEdit(id) {
         <button class="textbtn strong" style="align-self:flex-end" data-act="itemMenu" data-i="${it.id}">Fertig</button>
       </div>` : ''}
       ${itemPick === it.id ? `<div class="picker"><div class="pickhead">Symbol für diesen Punkt</div>
-        <div class="iconrow">${ITEM_ICONS.map(ic => `<button class="ipick big ${ic === it.icon ? 'on' : ''}" data-act="setItemIcon" data-i="${it.id}" data-icon="${ic}" aria-label="Symbol ${ic}">${I[ic]}</button>`).join('')}</div>
+        <input type="search" class="icosearch" data-icoq value="${esc(iconQ)}" placeholder="Suchen, z. B. Leine oder Pass" aria-label="Symbol suchen" autocomplete="off" autocorrect="off" enterkeyhint="search">
+        <div class="icogroups">${ITEM_GROUPS.map(([title, list]) => `<div class="icogroup"><div class="icohead">${title}</div><div class="iconrow">${list.map(([ic, q]) => `<button class="ipick big ${ic === it.icon ? 'on' : ''}" data-act="setItemIcon" data-i="${it.id}" data-icon="${ic}" data-q="${esc(q)}" aria-label="Symbol ${esc(q.split(',')[0])}">${I[ic]}</button>`).join('')}</div></div>`).join('')}<p class="hint iconone" hidden>Kein passendes Symbol – vielleicht ein eigenes Emoji?</p></div>
         <label class="emorow"><span>Eigenes Emoji</span><input class="emoinput" data-emo="item" data-i="${it.id}" value="${isEmo(it.icon) ? esc(it.icon) : ''}" placeholder="🙂" aria-label="Eigenes Emoji als Symbol" autocomplete="off"></label>
         <div style="display:flex;justify-content:space-between"><button class="textbtn" data-act="setItemIcon" data-i="${it.id}" data-icon="">Kein Symbol</button><button class="textbtn strong" data-act="pickItemIcon" data-i="${it.id}">Fertig</button></div>
       </div>` : ''}</li>`).join('')}
@@ -1785,6 +1849,7 @@ function route() {
 let lastRouteKey = '';
 function autosize(root = document) { root.querySelectorAll('textarea[data-act], textarea[data-trip]').forEach(t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }); }
 document.addEventListener('input', e => {
+  if (e.target.matches('input[data-icoq]')) { iconQ = e.target.value; filterIcons(e.target.closest('.picker')); return; }
   if (e.target.matches('input[data-emo]')) {
     const v = firstEmo(e.target.value); if (!v) return;
     const r = route();
@@ -1820,6 +1885,7 @@ function render() {
   $('#app').innerHTML = html;
   renderStatus();
   autosize();
+  if (iconQ) filterIcons($('.icosearch') && $('.icosearch').closest('.picker'));
   window.scrollTo(0, sy);
   lastRouteKey = key;
 }
@@ -1900,7 +1966,7 @@ document.addEventListener('click', e => {
       commit({ t: 'copyItem', l: id, i: f.item.id, to: el.dataset.to, id: 'i-' + uid() });
       toast(`„${f.item.text}“ kopiert nach „${meta(el.dataset.to).name}“`); break;
     }
-    case 'pickItemIcon': itemMenu = null; itemPick = itemPick === el.dataset.i ? null : el.dataset.i; render(); break;
+    case 'pickItemIcon': itemMenu = null; itemPick = itemPick === el.dataset.i ? null : el.dataset.i; iconQ = ''; render(); break;
     case 'setItemIcon': { const f = findItem(view.lists[id], el.dataset.i); itemPick = null; if (f) commit({ t: 'editItem', l: id, i: f.item.id, patch: { icon: el.dataset.icon } }); else render(); break; }
     case 'pickIcon': iconPick = iconPick === el.dataset.l ? null : el.dataset.l; render(); break;
     case 'setIcon': commit({ t: 'setIcon', l: el.dataset.l, icon: el.dataset.icon }); break;
@@ -2280,7 +2346,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 121;
+const APP_VERSION = 122;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
