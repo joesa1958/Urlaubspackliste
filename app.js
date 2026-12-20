@@ -1768,6 +1768,7 @@ function vSettings() {
       <section class="group"><div class="grouphead"><span class="grouptitle">Tipp</span></div>
         <div class="card"><div class="para">In Safari über <b>Teilen › Zum Home-Bildschirm</b> ablegen – dann startet die Packliste wie eine App und bleibt angemeldet.</div></div>
       </section>
+      <p class="hint" style="text-align:center;margin:8px 0 24px">Version ${APP_VERSION}</p>
     </main>
   </div>`;
 }
@@ -2279,7 +2280,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 120;
+const APP_VERSION = 121;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
