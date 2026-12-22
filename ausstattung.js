@@ -296,14 +296,17 @@ Falls du nicht in die Dropbox schreiben kannst, gib mir das fertige JSON im Chat
       if (q) name = name.slice(m[0].length);
       const no = NEG.test(src) && !(c && c[0] === 'nichtraucher');
       let nm = name.replace(NEG, '').trim() || (c ? c[1] : name); // Wortlaut der Quelle behalten
-      if (c && !d && nm.length > c[1].length && nm.toLowerCase().startsWith(c[1].toLowerCase() + ' ')) { d = nm.slice(c[1].length).trim(); nm = c[1]; }
+      if (c && !d && nm.length > c[1].length && nm.toLowerCase().startsWith(c[1].toLowerCase() + ' ') && /[a-z0-9]/i.test(nm[c[1].length + 1])) { d = nm.slice(c[1].length).trim(); nm = c[1]; }
       items.push({ key: c ? c[0] : 'x-' + slug(nm), n: clean(nm, 80), g: c ? c[2] : g || 'sonst', q: q > 1 ? q : 0, d: clean(no ? '' : d, 200), use: SHARED.test(src) ? 'gemein' : '', no, src: o.url || '' }); };
     String(txt || '').normalize('NFC').split(/\r?\n/).forEach(line0 => {
       let line = line0.replace(/^[\s\-–•*·✓✔☑▪►>]+/, '').replace(/\s+/g, ' ').trim(); if (!line) return;
       const head = line.match(/^([^:,;]{3,40}):\s*(.*)$/);
       if (head && groupFrom(head[1]) && (!head[2] || /[,;]/.test(head[2]) || !classify(head[1]))) { g = groupFrom(head[1]); line = head[2]; if (!line) return; }
       else if (!/[,;.]/.test(line) && line.length < 30 && groupFrom(line) && (!classify(line) || /^(bad|küche)$/i.test(line))) { g = groupFrom(line); return; }
-      const one = line.match(/^([^:]{2,40}):\s*(.{1,160})$/), c1 = one && classify(one[1]);
+      const one = line.match(/^([^:]{2,40}):\s*(.{1,160})$/);
+      if (one) one[1] = one[1].replace(/^(art|anzahl) de[rs]\s+/i, '').replace(/\s+anzahl\s*$/i, '').trim(); // „Art des Herdes: 2-Platten“, „TV Anzahl: 2“
+      const c1 = one && classify(one[1]), had = c1 && items.find(i => i.key === c1[0]);
+      if (had && !/^(nein|keine?|ja|vorhanden|nicht vorhanden)$/i.test(one[2].trim())) { const v = one[2].trim(); if (/^\d{1,2}$/.test(v)) { if (+v > 1) had.q = +v; } else if (!had.d) had.d = clean(v); return; } // ergänzt das schon genannte Merkmal
       if (c1) { const v = one[2].trim(); if (/^(nein|keine?|nicht vorhanden)$/i.test(v)) push(c1, one[1], '', 'kein ' + one[1]); else if (/^(ja|vorhanden|inklusive|✓|✔)$/i.test(v)) push(c1, c1[1], '', line); else if (/^\d{1,2}$/.test(v) && c1[0] !== 'personen') push(c1, v + ' ' + c1[1], '', line); else push(c1, c1[1], v, line); return; }
       line.split(/[;•|·]|,(?!\d)(?![^(]*\))|\.(?=\s+[A-ZÄÖÜ]|$)/).map(s => s.trim()).filter(Boolean).forEach(s => {
         const parts = s.split(/\s+(?:und|mit|sowie|&|\+)\s+|\s*\/\s*/), cs = parts.map(classify); // „Kühlschrank mit Gefrierfach“ → zwei Merkmale
@@ -313,7 +316,8 @@ Falls du nicht in die Dropbox schreiben kannst, gib mir das fertige JSON im Chat
         if (hits.length) hits.forEach(c => push(c, c[1], '', SHARED.test(s) && hits.length === 1 ? s : '')); else unknown.push(s);
       });
     });
-    return { pkg: { id: o.id, order: '', uid: '', status: 'teilweise', at: o.at, note: '', local: true, sources: [tidy({ url: o.url || '', title: 'Eingefügte Beschreibung', at: o.at })], items: keyed(items) }, unknown };
+    const net = items.some(i => i.key === 'wlan' && /wlan|wi-?fi/i.test(i.n)) ? items.filter(i => !(i.key === 'wlan' && /^internet$/i.test(i.n))) : items; // „Internet“ neben „WLAN“ ist dasselbe
+    return { pkg: { id: o.id, order: '', uid: '', status: 'teilweise', at: o.at, note: '', local: true, sources: [tidy({ url: o.url || '', title: 'Eingefügte Beschreibung', at: o.at })], items: keyed(net) }, unknown };
   }
   return { F_AUFTRAG, F_ERGEBNIS, DIR, GROUPS, CATALOG, FIELDS, parse, plan, reject, warnings, apply, orderFile, prompt, fromText, classify, groupOf, iconOf, usage, isOpen, isUrl, normUrl, host, clean, slug };
 })();

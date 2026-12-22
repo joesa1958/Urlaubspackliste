@@ -63,3 +63,7 @@ test('eingefügter Text wird gruppiert', () => {
   ['wohnflaeche', 'herd', 'kuehlschrank', 'gefrierfach', 'foen', 'handtuecher', 'waschmaschine', 'waeschetrockner', 'aufzug', 'wlan', 'tv'].forEach(k => assert.ok(g(k), k));
   assert.equal(g('waschmaschine').use, 'gemein'); assert.equal(g('herd').use, ''); assert.equal(g('aufzug').no, true); assert.equal(g('tv').q, 2); assert.equal(r.pkg.status, 'teilweise'); assert.equal(r.unknown.length, 0);
 });
+test('Merkmal und Zusatzzeile werden zusammengeführt', () => {
+  const r = A.fromText('Internet\nWLAN\nTV\nTV Anzahl : 2\nKüche\nArt der Küche : offen\nHerd\nArt des Herdes : 2-Platten', { id: 't-1', at: '2027-01-10' }).pkg.items, g = k => r.find(i => i.key === k);
+  assert.equal(r.length, 4); assert.equal(g('tv').q, 2); assert.equal(g('herd').d, '2-Platten'); assert.equal(g('kueche').d, 'offen'); assert.equal(g('wlan').n, 'WLAN');
+});
