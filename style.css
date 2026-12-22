@@ -526,3 +526,49 @@ html.scrolled .floatbar { transform: none; }
 .eqform p.eqwarn { padding: 10px 12px; border-radius: 12px; background: #FBF1CF; color: #6B5A1E; }
 .eqkeep { padding: 8px 0; border-bottom: 1px solid var(--line2); font-size: 16px; overflow-wrap: anywhere; } .eqkeep small { display: block; font-size: 14px; color: var(--muted); }
 .equrls { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 12px; } .equrls .kindbtn { min-height: 36px; max-width: 100%; overflow-wrap: anywhere; }
+
+/* Packen: „Gepacktes ausblenden“ und Umschalter Walze/Liste */
+.viewrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.viewhead { display: flex; flex-direction: column; gap: 10px; }
+.vswitch { flex: none; display: flex; padding: 2px; border-radius: 12px; background: var(--accent-soft); }
+.vswitch button { width: 44px; height: 36px; border: 0; border-radius: 10px; background: none; color: var(--accent-dark); display: grid; place-items: center; padding: 0; }
+.vswitch button[aria-pressed="true"] { background: var(--card); color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+
+/* Packen als Liste */
+.packlist .top { gap: 6px; padding-bottom: 10px; }
+.packlist .content { gap: 6px; padding-top: 8px; padding-bottom: calc(var(--safe-bottom) + 20px); }
+.ptitle { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ptitle h1 { font-size: 22px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ptitle .count { padding: 0; }
+.phide { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 40px; padding: 0; border: 0; background: none; font-size: 15px; text-align: left; }
+.pswitch { flex: none; position: relative; width: 46px; height: 28px; border-radius: 14px; background: var(--faint); transition: background .15s; }
+.pswitch::after { content: ""; position: absolute; left: 2px; top: 2px; width: 24px; height: 24px; border-radius: 12px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .15s; }
+.phide[aria-checked="true"] .pswitch { background: var(--accent); }
+.phide[aria-checked="true"] .pswitch::after { transform: translateX(18px); }
+.pghead { width: 100%; display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px; border: 0; background: none; text-align: left; }
+.pgchev { flex: none; display: grid; color: var(--accent); }
+.pghead[aria-expanded="false"] .pgchev { transform: rotate(-90deg); }
+.pgname { flex: 1; min-width: 0; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.pgcount { flex: none; font-size: 13px; color: var(--muted); }
+.pgcount.full { color: var(--accent); font-weight: 600; }
+.card.plist { list-style: none; margin: 0; padding: 0; }
+.prow { display: flex; align-items: stretch; border-top: 1px solid var(--line2); min-width: 0; }
+.prow:first-child { border-top: 0; }
+.pcheck { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; min-height: 40px; padding: 4px 10px; border: 0; background: none; text-align: left; touch-action: manipulation; }
+.pcheck:active { background: var(--sel); }
+.prow .check { width: 22px; height: 22px; }
+.prow .itemicon { width: 26px; height: 26px; border-radius: 7px; }
+.prow .itemicon svg { width: 17px; height: 17px; }
+.prow .chip { font-size: 11px; padding: 2px 7px; }
+.ptext { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pname { font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
+.pinfo { flex: none; width: 40px; border: 0; background: none; color: var(--accent); display: grid; place-items: center; padding: 0; }
+.prow.isdone .pname { color: var(--muted); text-decoration: line-through; }
+.prow.isdone .itemicon, .prow.isdone .chip, .prow.isdone .check { opacity: .5; }
+.palldone { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px; color: var(--accent); font-weight: 600; }
+@media (min-width: 700px) { /* iPad: Punkte einer Gruppe zweispaltig */
+  .card.plist { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .prow:nth-child(2) { border-top: 0; }
+  .prow:nth-child(even) { border-left: 1px solid var(--line2); }
+}
+@media (max-width: 350px) { .phide { font-size: 14px; gap: 6px; line-height: 1.2; } .packlist .runlinks { gap: 12px; } .packlist .later { font-size: 15px; white-space: nowrap; } }

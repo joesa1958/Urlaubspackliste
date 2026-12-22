@@ -143,6 +143,9 @@ const I = {
   rainshirt: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8.5l-4 2.3 1.6 3.2 2.4-.8V22h6v-8.8l2.4.8 1.6-3.2-4-2.3c0 1.3-1 2.3-3 2.3s-3-1-3-2.3z"/><path d="M5.5 4.6c0 .8-.6 1.4-1.2 1.4S3.1 5.4 3.1 4.6c0-.8 1.2-2 1.2-2s1.2 1.2 1.2 2zM20.9 4.6c0 .8-.6 1.4-1.2 1.4s-1.2-.6-1.2-1.4c0-.8 1.2-2 1.2-2s1.2 1.2 1.2 2zM13.2 4.1c0 .8-.6 1.4-1.2 1.4s-1.2-.6-1.2-1.4c0-.8 1.2-2 1.2-2s1.2 1.2 1.2 2z"/></g></svg>',
   list: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="4.5" cy="6" r="1.4" fill="currentColor"/><circle cx="4.5" cy="12" r="1.4" fill="currentColor"/><circle cx="4.5" cy="18" r="1.4" fill="currentColor"/></svg>',
   edit: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  vwalze: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.5h8M8 19.5h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="3.5" y="8.5" width="17" height="7" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  vliste: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5H20M9.5 12H20M9.5 18.5H20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><g fill="currentColor"><circle cx="5" cy="5.5" r="1.7"/><circle cx="5" cy="12" r="1.7"/><circle cx="5" cy="18.5" r="1.7"/></g></svg>',
+  info: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.2" fill="currentColor"/></svg>',
   chev: '<svg class="chev" width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1.5 1.5 6.5 7l-5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   tick: (s = 14, c = '#fff', w = 2.4) => `<svg width="${s}" height="${s}" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5 5.5 10.5 11.5 3.5" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   handle: '<svg width="20" height="14" viewBox="0 0 20 14" aria-hidden="true"><path d="M2 2h16M2 7h16M2 12h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
@@ -593,7 +596,7 @@ async function finishLogin(code) {
 function logout() {
   auth.refresh = null; auth.access = null; lsDel('refresh'); store.status = 'off';
   // nichts von euren Listen auf dem Gerät zurücklassen
-  ['base', 'rev', 'pending', 'lastSync', 'runs'].forEach(lsDel);
+  ['base', 'rev', 'pending', 'lastSync', 'runs', 'packzu'].forEach(lsDel); packShut = {};
   store.base = ensureLists(emptyDoc()); store.rev = null; store.pending = []; Object.keys(runs).forEach(k => delete runs[k]);
   view = computeView(); render();
 }
@@ -1642,6 +1645,42 @@ function secListHtml(st, secNames, secOf, showDone) {
   }).join('')}</div>`;
 }
 
+/* Packen als Liste: zweite Ansicht neben der Walze, mit denselben Häkchen (marks).
+   Ansicht, zugeklappte Gruppen und „Gepacktes ausblenden“ merkt sich nur dieses Gerät. */
+let packView = lsGet('packansicht', 'walze'), packShut = lsGet('packzu', {}), packHide = lsGet('packweg', false) === true; // packHide: Gepacktes ausblenden, gilt in beiden Ansichten
+let packTap = 0; // Zeitpunkt des letzten Ausblendens
+const packSwitch = () => `<div class="vswitch" role="group" aria-label="Ansicht">${[['walze', 'Walze', I.vwalze], ['liste', 'Liste', I.vliste]].map(([v, n, ic]) => `<button data-act="packView" data-v="${v}" aria-label="${n}" title="${n}" aria-pressed="${packView === v}">${ic}</button>`).join('')}</div>`;
+const packHideRow = () => `<button class="phide" data-act="packHide" role="switch" aria-checked="${packHide}"><span>Gepacktes ausblenden</span><span class="pswitch" aria-hidden="true"></span></button>`;
+const packTools = () => `<div class="viewrow">${packHideRow()}${packSwitch()}</div>`;
+function vRunList(id, st) {
+  const m = meta(id), shut = packShut[id] || [];
+  const secs = view.lists[id].sections.map(s => ({ s, items: s.items.filter(isSel) })).filter(x => x.items.length);
+  const heads = secs.length > 1 || !!secs[0].s.title;
+  const row = it => {
+    const d = st.done.has(it.id);
+    return `<li class="prow ${d ? 'isdone' : ''}"><button class="pcheck" data-act="packToggle" data-i="${it.id}" role="checkbox" aria-checked="${d}"><span class="check ${d ? 'on' : ''}">${d ? I.tick(12) : ''}</span>${itemIcon(it.icon)}<span class="ptext"><span class="pname">${esc(it.text)}</span>${it.due ? dueBadge(it.due, 'duebadge', it.dueDone) : ''}</span>${chip(it.resp)}</button>${it.note ? `<button class="pinfo" data-act="packNote" data-i="${it.id}" aria-label="Erklärung zu „${esc(it.text)}“">${I.info}</button>` : ''}</li>`;
+  };
+  const groups = secs.map(({ s, items }) => {
+    const vis = packHide ? items.filter(it => !st.done.has(it.id)) : items; if (!vis.length) return '';
+    const n = items.filter(it => st.done.has(it.id)).length, zu = heads && shut.includes(s.id);
+    return `<section class="pgroup">${heads ? `<button class="pghead" data-act="packFold" data-s="${s.id}" aria-expanded="${!zu}"><span class="pgchev">${I.down}</span><span class="pgname">${esc(s.title || 'Ohne Abschnitt')}</span><span class="pgcount ${n === items.length ? 'full' : ''}">${n} von ${items.length} ${s.task ? 'erledigt' : 'gepackt'}</span></button>` : ''}
+      ${zu ? '' : `<ul class="card plist">${vis.map(row).join('')}</ul>`}</section>`;
+  }).join('');
+  return `<div class="screen packlist">
+    <header class="top">
+      ${topBar(isTrip(id) ? '#/reise/' + id : '#/', isTrip(id) ? 'Reise' : 'Übersicht', refreshBtn() + listIcons(id))}
+      <div class="ptitle"><h1>${esc(m.name)}</h1><span class="count">${st.doneCount} von ${st.total} gepackt</span></div>
+      <div class="progress"><div style="width:${Math.round(st.doneCount / st.total * 100)}%"></div></div>
+      ${packTools()}
+    </header>
+    <main class="content">
+      ${st.rest.length ? '' : `<div class="palldone">${I.tick(18, 'currentColor', 2.2)} ${esc(m.done)}</div>`}
+      ${groups}
+      <div class="runlinks">${st.doneCount ? '<button class="later" data-act="restart">Neue Packrunde</button>' : ''}<a class="later" style="text-decoration:none" href="#/liste/${id}/auswahl">Auswahl ändern</a></div>
+    </main>
+  </div>`;
+}
+
 /* Seite 2: Check */
 function vRun(id) {
   const m = meta(id), items = allItems(view.lists[id]);
@@ -1654,13 +1693,15 @@ function vRun(id) {
         <a class="secondary" style="display:flex;align-items:center;justify-content:center;text-decoration:none;max-width:280px" href="#/liste/${id}/${items.length ? 'auswahl' : 'bearbeiten'}">${items.length ? 'Punkte auswählen' : 'Punkte hinzufügen'}</a></div>
     </div></div>`;
   }
+  if (packView === 'liste') return vRunList(id, st);
   // Abschnitte in Prüf-Reihenfolge
   const secOf = x => st.byId[x].sec || '';
   const secNames = [...new Set(view.lists[id].sections.flatMap(s => s.items.filter(isSel).map(() => s.title)))]; // Reihenfolge wie in der Liste
   const multiSec = secNames.length > 1 || (secNames[0] || '') !== '';
-  const progress = st.total <= 24
+  const bar = st.total <= 24
     ? `<div class="dots">${st.seq.map(x => `<span class="${st.done.has(x) ? 'done' : x === st.cur ? 'cur' : ''}"></span>`).join('')}</div>`
     : `<div class="progress"><div style="width:${Math.round(st.doneCount / st.total * 100)}%"></div></div>`;
+  const progress = `<div class="viewhead">${bar}${packTools()}</div>`;
   const big = `style="width:72px;height:72px;border-radius:20px"`;
   if (st.begun && secPick === id && multiSec) { // Abschnitt wählen während des Checks
     return `<div class="screen"><div class="run">${head('')}
@@ -1672,6 +1713,7 @@ function vRun(id) {
   if (!st.begun || (introView === id && st.rest.length)) { // Anfang (auch mitten im Check, ohne zurückzusetzen)
     const secList = multiSec ? secListHtml(st, secNames, secOf, false) : '';
     return `<div class="screen"><div class="run">${head('')}
+      ${packTools()}
       <div class="finished intro">
         <span class="listicon" ${big}>${ico(m.icon)}</span>
         <h2>${esc(m.name)}</h2>
@@ -1697,8 +1739,9 @@ function vRun(id) {
   const prevPos = wheelPos[id]; wheelPos[id] = ci;
   const shift = prevPos == null ? 0 : Math.max(-2, Math.min(2, ci - prevPos));
   const cls = { '-2': 'wm2', '-1': 'wm1', '0': 'w0', '1': 'wp1', '2': 'wp2' };
+  const wseq = packHide ? st.rest : st.seq, wi = wseq.indexOf(st.cur); // ausgeblendet: nur offene Nachbarn
   const slots = [-2, -1, 0, 1, 2].map(o => {
-    const x = st.seq[ci + o];
+    const x = wseq[wi + o];
     if (!x) return `<div class="wslot ${cls[o]}" aria-hidden="true"></div>`;
     const b = st.byId[x], d = st.done.has(x), ic = b.it.icon && ico(b.it.icon);
     if (o === 0) return `<div class="wslot w0">${ic ? `<span class="wicon" aria-hidden="true">${ic}</span>` : ''}<span class="wtext">${esc(b.it.text)}</span>${b.it.note ? `<span class="explain wnote" data-act="noteToggle" role="button" aria-label="Erklärung ganz anzeigen">${esc(b.it.note)}</span>${b.it.note.length > 110 || b.it.note.split('\n').length > 3 ? `<button class="textbtn notemore" data-act="noteToggle">ganz anzeigen</button>` : ''}` : ''}${b.it.resp ? `<span class="resp wresp">Zuständig: ${chip(b.it.resp)}</span>` : ''}${b.it.due ? `${dueBadge(b.it.due, 'wdue', b.it.dueDone)}${b.it.dueDone ? '' : calLink(b.it, m.name)}` : ''}</div>`;
@@ -2086,6 +2129,14 @@ function render() {
   lastRouteKey = key;
 }
 
+function noteSheet(title, text) {
+  const ov = document.createElement('div'); ov.className = 'notesheet';
+  ov.innerHTML = `<div class="notecard" role="dialog" aria-modal="true"><div class="notehead"><b></b><button class="textbtn strong" data-close>Schließen</button></div><div class="notebody"></div></div>`;
+  ov.querySelector('b').textContent = title; ov.querySelector('.notebody').textContent = text;
+  ov.addEventListener('click', ev => { if (ev.target === ov || ev.target.closest('[data-close]')) { ev.stopPropagation(); ov.remove(); } });
+  document.body.appendChild(ov);
+}
+
 /* ---------- Aktionen ---------- */
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
@@ -2109,6 +2160,23 @@ document.addEventListener('click', e => {
       if (!st2.rest.length) commit({ t: 'lastDone', l: id, date: new Date().toISOString() }); else render();
       break;
     }
+    case 'packView': packView = el.dataset.v; lsSet('packansicht', packView); secPick = null; introView = null; render(); break;
+    case 'packHide': packHide = !packHide; lsSet('packweg', packHide); render(); break;
+    case 'packFold': {
+      const xs = packShut[id] || [], s = el.dataset.s; packShut[id] = xs.includes(s) ? xs.filter(x => x !== s) : [...xs, s];
+      if (!packShut[id].length) delete packShut[id]; lsSet('packzu', packShut); render(); break;
+    }
+    case 'packToggle': {
+      const f = findItem(view.lists[id], el.dataset.i); if (!f) break;
+      const on = !(view.lists[id].marks || {})[f.item.id];
+      if (packHide) { if (Date.now() - packTap < 350) break; packTap = Date.now(); } // Doppeltipp: der nachgerückte Punkt soll nicht mit abgehakt werden
+      commit({ t: 'mark', l: id, i: f.item.id, val: on });
+      if (on && f.item.due && !f.item.dueDone) commit({ t: 'editItem', l: id, i: f.item.id, patch: { dueDone: true } }); // wie „Eingepackt“ in der Walze
+      if (navigator.vibrate) navigator.vibrate(15);
+      if (on && !runState(id).rest.length) commit({ t: 'lastDone', l: id, date: new Date().toISOString() });
+      break;
+    }
+    case 'packNote': { const f = findItem(view.lists[id], el.dataset.i); if (f) noteSheet(f.item.text, f.item.note); break; }
     case 'wheelJump': {
       const run = runs[id] || (runs[id] = { done: [], started: true });
       const x = el.dataset.i;
@@ -2222,11 +2290,7 @@ document.addEventListener('click', e => {
     case 'noteToggle': { // ganze Erklärung in einem eigenen Fenster (Text markier- und kopierbar)
       const n = el.classList.contains('wnote') ? el : el.parentNode.querySelector('.wnote'); if (!n) break;
       const t = el.closest('.w0') && el.closest('.w0').querySelector('.wtext');
-      const ov = document.createElement('div'); ov.className = 'notesheet';
-      ov.innerHTML = `<div class="notecard" role="dialog" aria-modal="true"><div class="notehead"><b></b><button class="textbtn strong" data-close>Schließen</button></div><div class="notebody"></div></div>`;
-      ov.querySelector('b').textContent = t ? t.textContent : 'Erklärung'; ov.querySelector('.notebody').textContent = n.textContent;
-      ov.addEventListener('click', ev => { if (ev.target === ov || ev.target.closest('[data-close]')) { ev.stopPropagation(); ov.remove(); } });
-      document.body.appendChild(ov); break;
+      noteSheet(t ? t.textContent : 'Erklärung', n.textContent); break;
     }
     case 'photoShow': { const T = stationsOf(id).find(y => y.id === el.dataset.st) || {}; const P = (T.photos || []).map(f => f.path), cur = P[+el.dataset.k || 0], ord = [...P.filter(x => x === T.photo), ...P.filter(x => x !== T.photo)]; showPhotos(ord, Math.max(0, ord.indexOf(cur))); break; }
     case 'photoStar': { const T = stationsOf(id).find(y => y.id === el.dataset.st) || {}, f = (T.photos || [])[+el.dataset.k]; if (!f) break;
@@ -2555,7 +2619,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 123;
+const APP_VERSION = 124;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });

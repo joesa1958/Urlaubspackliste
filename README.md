@@ -4,6 +4,7 @@ Packlisten für unsere Urlaube – fürs iPhone gemacht, auf Basis der [Wohnmobi
 
 - Startseite mit Gruppen und Listen (Symbol und Farbe je Liste frei wählbar)
 - Packen im Walzen-Look: der aktuelle Punkt groß in der Mitte, davor und danach je zwei Nachbarn; Zurück, Weiter und Eingepackt darunter
+- Packen als Liste: kompakte Gesamtübersicht zum Abhaken mit zuklappbaren Gruppen; umschaltbar über die zwei Symbole unter dem Fortschrittsbalken. „Gepacktes ausblenden“ gilt in beiden Ansichten. Beides merkt sich nur das jeweilige Gerät
 - Kategorien sind die Abschnitte einer Liste; jeder Punkt kann eine Zuständigkeit haben (Jörg, Anne, Beide)
 - Die Listen liegen in der gemeinsamen Dropbox unter `Apps/Wohnmobil-Checkliste/urlaubspackliste.json` (gleiche Dropbox-App wie die Checkliste). Beim ersten Start wird die „Packliste unsere Sachen“ einmalig in die erste Liste übernommen.
 - Im öffentlichen Code stehen keine persönlichen Daten; ohne Dropbox-Verbindung zeigt die Seite nur „Verbindung zur Dropbox herstellen“.
