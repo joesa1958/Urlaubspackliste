@@ -493,3 +493,36 @@ html.scrolled .floatbar { transform: none; }
 .reuserow:first-child { border-top: 0; }
 .reuserow span { font-size: 15px; }
 .reuserow small { font-size: 13px; color: var(--muted); }
+/* Ausstattung der Unterkunft */
+.tcard .eqhead { width: calc(100% + 32px); border: 0; font-family: inherit; text-align: left; cursor: pointer; min-height: 44px; }
+.eqhead span { flex: 1; }
+.eqhead i { display: grid; transform: rotate(90deg); transition: transform .2s; }
+.eqhead i.up { transform: rotate(-90deg); }
+.eqsum { font-size: 15px; color: var(--muted); }
+.eqgroup h3 { display: flex; align-items: center; gap: 8px; margin: 16px 0 2px; font-size: 16px; font-weight: 700; color: var(--accent-dark); }
+.eqgroup h3 svg { width: 18px; height: 18px; }
+.eqgroup ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); column-gap: 20px; }
+.eqrow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--line2); background: none; font: inherit; color: var(--ink); text-align: left; height: 100%; box-sizing: border-box; }
+.eqico { flex: none; width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; }
+.eqico svg { width: 19px; height: 19px; }
+.eqtxt { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.eqtxt b { font-size: 16px; font-weight: 500; }
+.eqtxt small { display: block; font-size: 14px; color: var(--muted); }
+.eqtags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+.eqtag { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 9px; background: #EEEAE2; color: #5E6863; }
+.eqtag.shared { background: #E6E2F0; color: #3F3770; } .eqtag.mine { background: #DDE7E2; color: #1F4237; } .eqtag.no { background: #F5E1D6; color: #8A3A1C; } .eqtag.gone { background: #FBF1CF; color: #6B5A1E; }
+.isno .eqico { opacity: .45; } .isno .eqtxt b { text-decoration: line-through; color: var(--muted); }
+.eqpen { flex: none; color: var(--muted); display: grid; } .eqpen svg { width: 18px; height: 18px; }
+.eqsrc { margin-top: 14px; font-size: 14px; line-height: 1.45; color: var(--muted); display: grid; gap: 4px; } .eqsrc a { color: var(--accent-dark); }
+.eqacts { margin-top: 8px; } .eqacts .tlink { min-height: 44px; text-align: left; font-family: inherit; } .eqacts svg { flex: none; width: 18px; height: 18px; }
+.eqstate { display: flex; gap: 10px; align-items: baseline; padding: 10px 12px; margin: 2px 0 10px; border-radius: 12px; background: var(--bg); font-size: 16px; }
+.eqstate small { display: block; font-size: 14px; color: var(--muted); }
+.eqgo { display: flex; align-items: center; justify-content: center; min-height: 48px; margin-bottom: 8px; font-size: 16px; text-decoration: none; text-align: center; padding: 0 12px; box-sizing: border-box; }
+.eqmini { display: flex; flex-wrap: wrap; gap: 0 18px; margin-bottom: 6px; } .eqmini .textbtn { font-size: 15px; }
+.eqform { white-space: normal; font-size: 16px; } .eqform p { margin: 0 0 10px; font-size: 15px; color: var(--muted); } .eqform p.hint { font-size: 13px; padding: 0; }
+.eqform h3 { margin: 16px 0 4px; font-size: 16px; } .eqform a { color: var(--accent-dark); }
+.eqform .tfield select { font: inherit; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-height: 40px; width: 100%; box-sizing: border-box; }
+.eqform .tfield textarea.eqpaste { overflow: auto; }
+.eqform p.eqwarn { padding: 10px 12px; border-radius: 12px; background: #FBF1CF; color: #6B5A1E; }
+.eqkeep { padding: 8px 0; border-bottom: 1px solid var(--line2); font-size: 16px; overflow-wrap: anywhere; } .eqkeep small { display: block; font-size: 14px; color: var(--muted); }
+.equrls { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 12px; } .equrls .kindbtn { min-height: 36px; max-width: 100%; overflow-wrap: anywhere; }

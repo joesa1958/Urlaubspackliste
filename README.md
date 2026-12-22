@@ -8,8 +8,9 @@ Packlisten für unsere Urlaube – fürs iPhone gemacht, auf Basis der [Wohnmobi
 - Die Listen liegen in der gemeinsamen Dropbox unter `Apps/Wohnmobil-Checkliste/urlaubspackliste.json` (gleiche Dropbox-App wie die Checkliste). Beim ersten Start wird die „Packliste unsere Sachen“ einmalig in die erste Liste übernommen.
 - Im öffentlichen Code stehen keine persönlichen Daten; ohne Dropbox-Verbindung zeigt die Seite nur „Verbindung zur Dropbox herstellen“.
 - Veröffentlicht über GitHub Pages: https://joesa1958.github.io/Urlaubspackliste/
+- Ausstattung je Unterkunft, auf Wunsch von ChatGPT recherchiert (siehe [AUSSTATTUNG-SCHNITTSTELLE.md](AUSSTATTUNG-SCHNITTSTELLE.md))
 
-Dateien: `index.html`, `style.css`, `app.js`, Bilder und Icons. Keine weiteren Abhängigkeiten.
+Dateien: `index.html`, `style.css`, `app.js`, `ausstattung.js`, Bilder und Icons. Keine weiteren Abhängigkeiten.
 
 
 ## Wo liegt was?
@@ -19,6 +20,7 @@ Dateien: `index.html`, `style.css`, `app.js`, Bilder und Icons. Keine weiteren A
 | Programm (Code, Bilder, Icons) | GitHub-Repo `joesa1958/Urlaubspackliste` – öffentlich, enthält keine persönlichen Daten |
 | Webseite | https://joesa1958.github.io/Urlaubspackliste/ (GitHub Pages, Branch `main`, Ordner `/`) |
 | Listen und Punkte | Dropbox: `Apps/Wohnmobil-Checkliste/urlaubspackliste.json` |
+| Rechercheaufträge und Ergebnisse | Dropbox: `Apps/Wohnmobil-Checkliste/unterkunft-recherche/` |
 | Dropbox-Zugang | Dropbox App Console (https://www.dropbox.com/developers/apps) → App **Wohnmobil-Checkliste**; gemeinsam genutzt mit der Wohnmobil-Checkliste |
 | Anmeldung auf dem iPhone | nur lokal im Browser bzw. in der Home-Bildschirm-App (wird nicht gesichert) |
 | Fortschritt beim laufenden Check/Packen | nur lokal auf dem jeweiligen iPhone |

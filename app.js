@@ -195,7 +195,26 @@ const I = {
   tablet: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="2.5" width="15" height="19" rx="2.5"/><path d="M12 18.5h.01"/></g></svg>',
   watch: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="6" width="11" height="12" rx="3"/><path d="M9 6V3h6v3M9 18v3h6v-3M17.5 10.5H19"/></g></svg>',
   idcard: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2"/><circle cx="8" cy="11" r="2"/><path d="M5 16a3 3 0 0 1 6 0M14 10h4M14 14h4"/></g></svg>',
-  wallet: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2-2h11v3M4 7v11a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H6a2 2 0 0 1-2-2M15 11h5v5h-5a2.5 2.5 0 0 1 0-5z"/></g></svg>'
+  wallet: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2-2h11v3M4 7v11a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1H6a2 2 0 0 1-2-2M15 11h5v5h-5a2.5 2.5 0 0 1 0-5z"/></g></svg>',
+  // Unterkunftsausstattung (nur dort verwendet, nicht in der Symbolauswahl der Packpunkte)
+  shower: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V6a3 3 0 0 1 6 0M7.5 10h7a3.5 3.5 0 0 0-7 0zM8.5 13.5v1M11 13.5v1M13.5 13.5v1M8.5 17.5v1M11 17.5v1M13.5 17.5v1"/></g></svg>',
+  sofa: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11V8a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v3M4 10.5a2 2 0 0 1 2 2V14h12v-1.5a2 2 0 1 1 4 0V18H2v-5.5a2 2 0 0 1 2-2zM5 18v2M19 18v2"/></g></svg>',
+  tv: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8.5 20.5h7M12 17v3.5"/></g></svg>',
+  wifi: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5a13 13 0 0 1 18 0M6 13a8.5 8.5 0 0 1 12 0M9 16.3a4.3 4.3 0 0 1 6 0M12 19.5h.01"/></g></svg>',
+  stove: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M4 9h16M7.5 6.3h.01M11 6.3h.01M16.5 6.3h.01"/><rect x="7.5" y="12" width="9" height="5.5" rx="1"/></g></svg>',
+  microwave: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5.5" width="19" height="13" rx="2"/><rect x="5.5" y="8.5" width="9" height="7" rx="1"/><path d="M18 9h.01M18 12h.01M18 15h.01"/></g></svg>',
+  kettle: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8h9l1.5 12h-12zM9 8a2.5 2.5 0 0 1 5 0M16.3 10H18a2.5 2.5 0 0 1 2.5 2.5V16M7 9.5 4 8M8.5 16h6"/></g></svg>',
+  toaster: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v6H4zM8 9V5h8v4M6.5 18v2M17.5 18v2M16.5 13v2"/></g></svg>',
+  dishwasher: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 7.5h16M7.5 5.3h.01M16.5 5.3h.01M8 17h8M9 17v-3.5M12 17v-5M15 17v-3.5"/></g></svg>',
+  table: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18M5.5 9 4.5 19M18.5 9l1 10M9 9V6.5h6V9"/></g></svg>',
+  mirror: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="9.5" rx="5.5" ry="6.5"/><path d="M12 16v4.5M8.5 20.5h7M10 8.5 12.5 6"/></g></svg>',
+  heater: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7v11M8.3 7v11M12 7v11M15.8 7v11M19.5 7v11M4.5 9h15M4.5 16h15M6 18v2M18 18v2"/></g></svg>',
+  parking: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M9.5 17V7.5h3.3a3 3 0 0 1 0 6H9.5"/></g></svg>',
+  kid: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="6.5" r="3"/><path d="M12 9.5v6M7 11.5l5 1 5-1M12 15.5 9 20.5M12 15.5l3 5"/></g></svg>',
+  wellness: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8v8M17 8v8M4 10v4M20 10v4M7 12h10"/></g></svg>',
+  lift: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="3" width="15" height="18" rx="2"/><path d="M12 3v18M7 11l1.3-2 1.2 2M14.6 13l1.3 2 1.2-2"/></g></svg>',
+  access: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="4.8" r="1.6"/><path d="M10.5 8.5V14h5l2.5 5M10.5 10.8h4.5M8 12.3a4.7 4.7 0 1 0 6.3 6"/></g></svg>',
+  nosmoke: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.7 5.7l12.6 12.6M7 13h6M16 13h1M16.5 10c0-1.5-1.5-1-1.5-2.5"/></g></svg>',
 };
 
 /* ---------- Listen-Grundgerüst ---------- */
@@ -380,6 +399,7 @@ function applyOp(doc, op) {
       const copy = JSON.parse(JSON.stringify(src));
       copy.name = op.name; copy.lastDone = null; if (!copy.color && op.color) copy.color = op.color;
       copy.sections.forEach((s, si) => { s.id = `${op.id}-s${si}`; s.items.forEach((it, n) => { it.id = `${op.id}-${si}-${n}`; }); });
+      ((copy.trip || {}).stations || []).forEach(x => { if (x.equip) delete x.equip.order; }); // Rechercheauftrag gehört nur zum Original
       doc.lists[op.id] = copy;
       const g = doc.groups.find(x => x.lists.includes(op.l)) || doc.groups[doc.groups.length - 1];
       g.lists.splice(g.lists.indexOf(op.l) + 1, 0, op.id); return;
@@ -449,13 +469,14 @@ function applyOp(doc, op) {
     case 'markMany': { L.marks = L.marks || {}; op.ids.forEach(x => { L.marks[x] = 1; }); break; }
     case 'markReset': delete L.marks; break;
     case 'setDate': if (op.date) L.date = op.date; else delete L.date; break;
-    case 'setStation': case 'addStation': case 'delStation': case 'mainStation': {
+    case 'setStation': case 'addStation': case 'delStation': case 'mainStation': case 'equip': {
       // alte Reise-Felder (eine Station) beim ersten Zugriff in die Stationsliste übernehmen
       const t = L.trip = L.trip || {};
       if (!t.stations) { const s0 = { id: 's0' }; ST_FIELDS.forEach(k => { if (t[k] != null) { s0[k] = t[k]; delete t[k]; } }); if (L.date) s0.from = L.date; if (s0.name == null) s0.name = L.name || 'Station'; t.stations = [s0]; }
       if (op.t === 'addStation') { if (!t.stations.some(x => x.id === op.s.id)) t.stations.push({ ...op.s }); }
       else if (op.t === 'delStation') { t.stations = t.stations.filter(x => x.id !== op.s); if (t.main === op.s) delete t.main; }
       else if (op.t === 'mainStation') { t.main = op.s; }
+      else if (op.t === 'equip') { const x = t.stations.find(y => y.id === op.s); if (x) Ausstattung.apply(x, op); }
       else { const x = t.stations.find(y => y.id === op.s); if (x) { Object.assign(x, op.patch); Object.keys(x).forEach(k => { if (x[k] === '' || x[k] == null) delete x[k]; }); } }
       t.stations.sort((a, b) => (a.from || '9999') < (b.from || '9999') ? -1 : (a.from || '9999') > (b.from || '9999') ? 1 : 0);
       const fr = t.stations.map(x => x.from).filter(Boolean).sort(), to = t.stations.map(x => x.to || x.from).filter(Boolean).sort();
@@ -689,6 +710,7 @@ async function sync(manual) {
       }
       store.lastSync = Date.now(); store.status = 'ok'; store.error = '';
       setTimeout(migrateRuns, 0);
+      setTimeout(() => eqPoll(manual && eqOrders().length > 0 && 'still'), 0);
       setTimeout(maybeImport, 0); setTimeout(maybeTemplate, 50);
     } catch (e) {
       store.status = navigator.onLine === false ? 'offline' : 'err';
@@ -892,6 +914,7 @@ function reuseOpen(id, sid) {
 async function reuseApply(id, sid, fromL, src) {
   const T = stationsOf(id).find(y => y.id === sid) || {}, patch = {};
   REUSE_FIELDS.forEach(k => { if (src[k] != null && src[k] !== '' && !(Array.isArray(src[k]) && !src[k].length)) patch[k] = JSON.parse(JSON.stringify(src[k])); });
+  if (src.equip && (src.equip.items || []).length && !((T.equip || {}).items || []).length && !(T.equip || {}).order) { patch.equip = JSON.parse(JSON.stringify(src.equip)); delete patch.equip.order; } // vorhandene Ausstattung nie überschreiben
   if (src.host && (!T.name || T.name === 'Neue Station')) patch.name = src.name || src.host;
   commit({ t: 'setStation', l: id, s: sid, patch });
   toast('Übernommen – Datum, Buchung und Unterlagen bitte neu eintragen');
@@ -1029,6 +1052,178 @@ async function openTripDoc(id, path) {
   const w = window.open('', '_blank'); // sofort öffnen, sonst blockiert das iPhone das Fenster
   try { const j = await dbxApi('files/get_temporary_link', { path }); if (w) w.location.href = j.link; else location.href = j.link; }
   catch (e) { if (w) w.close(); toast('Dokument nicht erreichbar – besteht eine Verbindung?'); }
+}
+/* ---------- Ausstattung der Unterkunft (Logik und Datenformat: ausstattung.js) ---------- */
+const EQ_POLL = 60000; // Ergebnisordner höchstens einmal pro Minute ansehen, und nur bei offenen Aufträgen
+const eqFound = new Map(); // Auftrags-ID → { pkg } oder { error } (gelesenes, noch nicht übernommenes Ergebnis)
+const eqSeen = new Map(); // Dateipfad+Stand → bereits gelesen
+let eqEdit = null, eqLast = 0, eqBusy = false, eqError = '';
+const eqOpenMap = lsGet('eqopen', {}); // je Gerät gemerkt: welcher Bereich aufgeklappt ist
+const stOf = (id, sid) => stationsOf(id).find(y => y.id === sid) || {};
+const eqOrders = () => Object.keys(view.lists).flatMap(l => ((view.lists[l].trip || {}).stations || []).filter(s => s.equip && Ausstattung.isOpen(s.equip.order)).map(s => ({ l, s: s.id, eq: s.equip })));
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const eqTown = place => { const m = String(place || '').match(/\b\d{4,5}\s+([^,\n]+)/); return m ? m[1].trim() : ''; }; // nur der Ort, nie Straße und Hausnummer
+const eqLine = it => `${it.q > 1 ? `${it.q} × ` : ''}${esc(it.n)}`;
+function eqStatus(eq) {
+  const o = eq.order; if (!o) return null;
+  if (o.end === 'uebernommen') return null;
+  if (o.end) return { cls: 'err', text: o.end === 'nicht_moeglich' ? 'Recherche war nicht möglich' : 'Ergebnis verworfen', sub: o.note || '' };
+  const f = eqFound.get(o.id);
+  if (f && f.pkg) return f.pkg.status === 'nicht_moeglich' ? { cls: 'err', text: 'ChatGPT konnte nichts ermitteln', sub: f.pkg.note, act: 'ack' } : { cls: 'ok', text: 'Ergebnis ist da – bitte prüfen', sub: `${f.pkg.items.length} Merkmale`, act: 'review' };
+  if (f && f.error) return { cls: 'err', text: 'Ergebnis ist fehlerhaft', sub: f.error + '. Es wurde nichts übernommen.', act: 'wait' };
+  if (!o.sent) return { cls: 'busy', text: 'Auftrag wird vorbereitet', sub: eqError || 'Noch nicht in der Dropbox. Das passiert beim nächsten Abgleich.', act: 'prep' };
+  return { cls: 'busy', text: 'Auftrag liegt bereit', sub: `Seit ${fmtDE(o.on)} in der Dropbox, wartet auf ChatGPT.`, act: 'wait' };
+}
+function eqCard(id, sid, T, ed) {
+  const eq = T.equip || {}, items = eq.items || [], st = eqStatus(eq), k = id + ':' + sid, editing = ed || eqEdit === k, open = editing || !!eqOpenMap[k] || !items.length;
+  const b = (act, icon, label) => `<button class="tlink tadd" data-act="${act}" data-st="${sid}">${I[icon] || "+"} ${label}</button>`;
+  let status = '';
+  if (st) status = `<div class="eqstate ${st.cls}"><span class="dot ${st.cls}"></span><div><b>${esc(st.text)}</b>${st.sub ? `<small>${esc(st.sub)}</small>` : ''}</div></div>`
+    + (st.act === 'review' ? `<button class="primary eqgo" data-act="eqReview" data-st="${sid}">Ergebnis prüfen</button>` : '')
+    + (st.act === 'ack' ? `<button class="secondary eqgo" data-act="eqAck" data-st="${sid}">Verstanden</button>` : '')
+    + (st.act === 'wait' ? `<a class="secondary eqgo" href="https://chatgpt.com/" target="_blank" rel="noopener" data-act="eqNudge" data-st="${sid}">Auftrag kopieren und ChatGPT öffnen</a>` : '')
+    + (st.act === 'wait' || st.act === 'prep' ? `<div class="eqmini">${st.act === 'wait' ? `<button class="textbtn" data-act="eqCheck">Nach Ergebnis sehen</button>` : ''}<button class="textbtn" data-act="eqCancel" data-st="${sid}">Auftrag zurückziehen</button></div>` : '');
+  const own = items.filter(x => x.use === 'eigen').length, sh = items.filter(x => x.use === 'gemein').length;
+  const list = Ausstattung.GROUPS.map(g => [g, items.filter(x => x.g === g[0])]).filter(x => x[1].length).map(([g, xs]) => `<div class="eqgroup"><h3>${I[g[2]] || ''}${esc(g[1])}</h3><ul>${xs.map(it => {
+    const tags = (it.no ? '<span class="eqtag no">nicht vorhanden</span>' : '') + (it.use === 'gemein' ? '<span class="eqtag shared">Gemeinschaft</span>' : !it.use && Ausstattung.usage(it) && !it.no ? '<span class="eqtag open">Nutzung unklar</span>' : '') + (it.by === 'M' ? '<span class="eqtag mine">von euch</span>' : it.lock ? '<span class="eqtag mine">von euch geändert</span>' : '') + (it.gone ? '<span class="eqtag gone">zuletzt nicht mehr genannt</span>' : '');
+    const inner = `<span class="eqico" aria-hidden="true">${ico(Ausstattung.iconOf(it))}</span><span class="eqtxt"><b>${eqLine(it)}</b>${it.d ? `<small>${esc(it.d)}</small>` : ''}${tags ? `<span class="eqtags">${tags}</span>` : ''}</span>`;
+    return `<li class="${it.no ? 'isno' : ''}">${editing ? `<button class="eqrow" data-act="eqItem" data-st="${sid}" data-i="${esc(it.id)}" aria-label="${esc(it.n)} bearbeiten">${inner}<span class="eqpen">${I.edit}</span></button>` : `<div class="eqrow">${inner}</div>`}</li>`; }).join('')}</ul></div>`).join('');
+  const srcs = (eq.sources || []).map(s => { const t = `${esc(s.title || 'Quelle')}${s.official ? ' (offizielle Seite)' : ''}`; return `<div>${s.url && Ausstattung.isUrl(s.url) ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${t}</a>` : t}, Stand ${fmtDE(s.at)}</div>`; }).join('');
+  const busy = Ausstattung.isOpen(eq.order), acts = `<div class="eqacts">
+    ${busy ? '' : b('eqOrder', 'refresh', items.length ? 'Ausstattung aktualisieren' : 'Ausstattung ermitteln')}
+    ${b('eqImport', 'file', 'Beschreibung importieren')}
+    ${editing || !items.length ? b('eqItem', 'plus', 'Merkmal hinzufügen') : ''}
+    ${items.length && !ed ? b('eqEdit', editing ? 'tick' : 'edit', editing ? 'Bearbeiten beenden' : 'Ausstattung bearbeiten') : ''}
+    ${editing && (eq.hide || []).length ? b('eqUnhide', 'back', `${eq.hide.length} gelöschte${eq.hide.length === 1 ? 's' : ''} Merkmal${eq.hide.length === 1 ? '' : 'e'} beim Aktualisieren wieder zulassen`) : ''}</div>`;
+  const body = `${list}${items.length ? `<div class="eqsrc">${srcs || '<div>Von Hand eingetragen</div>'}<div>Was hier nicht steht, ist unbekannt. Es heißt nicht, dass es fehlt.</div></div>` : st ? '' : '<div class="cnote">Noch nichts hinterlegt. ChatGPT kann die Ausstattung auf der offiziellen Seite nachsehen, oder du fügst den Text der Beschreibung ein.</div>'}${acts}`;
+  const sum = [`${items.length} Merkmal${items.length === 1 ? '' : 'e'}`, own && `${own} eigene`, sh && `${sh} gemeinschaftlich`, eq.at && `Stand ${fmtDE(eq.at)}`].filter(Boolean).join(' · ');
+  const head = items.length && !editing ? `<button class="tch eqhead" data-act="eqToggle" data-st="${sid}" aria-expanded="${open}">${I.sofa}<span>Ausstattung</span><i class="${open ? 'up' : ''}">${I.chev || ''}</i></button>` : `<div class="tch">${I.sofa}<span>Ausstattung</span></div>`;
+  return `<section class="tcard eqcard">${head}${status}${items.length ? `<div class="eqsum">${sum}</div>` : ''}${open ? body : ''}</section>`;
+}
+/* Eigenes Fenster (bleibt beim Abgleich im Hintergrund erhalten). onClick bekommt das angetippte Element mit data-x. */
+function eqSheet(title, html, onClick) {
+  const ov = document.createElement('div'); ov.className = 'notesheet eqsheet';
+  ov.innerHTML = `<div class="notecard" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="notehead"><b>${esc(title)}</b><button class="iconbtn small" data-x="close" aria-label="Schließen">✕</button></div>${html}</div>`;
+  ov.addEventListener('click', ev => { ev.stopPropagation(); const b = ev.target.closest('[data-x]'); if (b && b.dataset.x === 'close') { ov.remove(); return; } if (b) onClick(b, ov); });
+  document.body.appendChild(ov); return ov;
+}
+const eqVal = (ov, n) => ((ov.querySelector(`[data-e="${n}"]`) || {}).value || '').trim();
+const eqCommit = (l, s, x) => commit({ t: 'equip', l, s, ...x });
+function eqOrderSheet(id, sid) {
+  const T = stOf(id, sid), eq = T.equip || {}, name = T.host || T.name || '';
+  const urls = [...new Set([eq.url, T.accom, T.url, ...(T.links || []).map(x => x.u)].filter(Boolean).map(Ausstattung.normUrl))];
+  eqSheet(eq.items ? 'Ausstattung aktualisieren' : 'Ausstattung ermitteln', `<div class="notebody eqform">
+      <p>ChatGPT sieht auf der offiziellen Seite nach. Du prüfst das Ergebnis, bevor etwas übernommen wird.${eq.items ? ' Eure eigenen Einträge und Änderungen bleiben erhalten.' : ''}</p>
+      <label class="tfield"><span>Internetadresse der Unterkunft</span><input type="url" data-e="url" value="${esc(urls[0] || '')}" placeholder="https://…" autocomplete="off" autocapitalize="off"></label>
+      ${urls.length > 1 ? `<div class="equrls">${urls.map(u => `<button class="kindbtn" data-x="url" data-u="${esc(u)}">${esc(Ausstattung.host(u))}${esc((u.replace(/^https?:\/\/[^/]+/i, '').replace(/[?#].*/, '')).slice(-24))}</button>`).join('')}</div>` : ''}
+      <label class="tfield"><span>Unterkunft</span><input type="text" data-e="name" value="${esc(name)}" autocomplete="off"></label>
+      <label class="tfield"><span>Zimmer oder Apartment</span><input type="text" data-e="unit" value="${esc(T.room || '')}" placeholder="z. B. Apartment S2" autocomplete="off"></label>
+      <p class="hint">Am besten die Seite genau dieses Zimmers. Bitte keinen Link mit persönlicher Buchung. In den Auftrag kommen nur diese drei Angaben, der Ortsname und die schon ermittelte Ausstattung.</p></div>
+    <div class="diffbtns"><button class="secondary" data-x="close">Abbrechen</button><button class="primary" data-x="go">Anlegen</button></div>`, (b, ov) => {
+    if (b.dataset.x === 'url') { ov.querySelector('[data-e="url"]').value = b.dataset.u; return; }
+    const url = Ausstattung.normUrl(eqVal(ov, 'url')), nm = Ausstattung.clean(eqVal(ov, 'name'));
+    if (url && !Ausstattung.isUrl(url)) { toast('Die Internetadresse stimmt nicht'); return; }
+    if (!url && !nm) { toast('Bitte Adresse oder Name eintragen'); return; }
+    ov.remove(); eqLast = 0; eqError = '';
+    eqCommit(id, sid, { do: 'order', uid: 'u-' + uid(), order: { id: 'a-' + uid(), kind: eq.items ? 'aktualisierung' : 'neu', on: today(), url, name: nm, unit: Ausstattung.clean(eqVal(ov, 'unit')), town: eqTown(T.place), was: { name: Ausstattung.clean(name), unit: Ausstattung.clean(T.room || '') } } });
+    toast('Auftrag angelegt');
+  });
+}
+function eqItemSheet(id, sid, iid) {
+  const it = ((stOf(id, sid).equip || {}).items || []).find(x => x.id === iid), x = it || { use: 'eigen' };
+  eqSheet(it ? 'Merkmal bearbeiten' : 'Merkmal hinzufügen', `<div class="notebody eqform">
+      <label class="tfield"><span>Merkmal</span><input type="text" data-e="n" maxlength="80" value="${esc(x.n || '')}" placeholder="z. B. Wasserkocher" autocomplete="off"></label>
+      <label class="tfield"><span>Einzelheiten</span><input type="text" data-e="d" maxlength="200" value="${esc(x.d || '')}" placeholder="z. B. 2 Platten, Induktion" autocomplete="off"></label>
+      <div class="trow2"><label class="tfield"><span>Anzahl</span><input type="number" inputmode="numeric" min="1" max="99" data-e="q" value="${x.q || ''}"></label>
+      <label class="tfield"><span>Bereich</span><select data-e="g"><option value="">automatisch</option>${Ausstattung.GROUPS.map(g => `<option value="${g[0]}" ${x.g === g[0] ? 'selected' : ''}>${esc(g[1])}</option>`).join('')}</select></label></div>
+      <label class="tfield"><span>Nutzung</span><select data-e="use"><option value="eigen" ${x.use === 'eigen' ? 'selected' : ''}>nur für uns (eigen)</option><option value="gemein" ${x.use === 'gemein' ? 'selected' : ''}>gemeinschaftlich</option><option value="" ${!x.use ? 'selected' : ''}>unklar</option></select></label>
+      <label class="tcheck"><input type="checkbox" data-e="no" ${x.no ? 'checked' : ''}><span>ausdrücklich nicht vorhanden</span></label></div>
+    <div class="diffbtns">${it ? '<button class="secondary danger" data-x="del">Löschen</button>' : '<button class="secondary" data-x="close">Abbrechen</button>'}<button class="primary" data-x="save">Speichern</button></div>`, (b, ov) => {
+    if (b.dataset.x === 'del') { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Wirklich?'; return; } ov.remove(); eqCommit(id, sid, { do: 'del', i: iid }); toast(`„${it.n}“ gelöscht`); return; }
+    const n = Ausstattung.clean(eqVal(ov, 'n'), 80); if (!n) { toast('Bitte einen Namen eintragen'); return; }
+    const c = Ausstattung.classify(n), q = Math.min(99, Math.max(0, parseInt(eqVal(ov, 'q'), 10) || 0));
+    const v = { n, d: Ausstattung.clean(eqVal(ov, 'd')), q: q > 1 ? q : 0, g: eqVal(ov, 'g') || (c ? c[2] : 'sonst'), use: eqVal(ov, 'use'), no: ov.querySelector('[data-e="no"]').checked };
+    const patch = {}; Object.keys(v).forEach(f => { if (!it || (v[f] || '') !== (it[f] || '')) patch[f] = v[f]; });
+    ov.remove(); if (!Object.keys(patch).length) return;
+    eqCommit(id, sid, it ? { do: 'item', i: iid, patch } : { do: 'item', isNew: true, i: 'm-' + uid(), key: c ? c[0] : 'x-' + (Ausstattung.slug(n) || uid()), patch });
+    eqOpenMap[id + ':' + sid] = 1; lsSet('eqopen', eqOpenMap); render(); toast(it ? 'Gespeichert' : `„${n}“ hinzugefügt`);
+  });
+}
+/* Vorschau: was kommt dazu, was ändert sich, was bleibt geschützt. Erst „Übernehmen“ schreibt. */
+function eqReview(id, sid, pkg, unknown = []) {
+  const T = stOf(id, sid), eq = T.equip || {}, no = Ausstattung.reject(eq, pkg); if (no) { toast(no); return; }
+  const was = (eq.order || {}).was || {}, now = { name: Ausstattung.clean(T.host || T.name || ''), unit: Ausstattung.clean(T.room || '') };
+  const moved = pkg.order && (was.name !== now.name || was.unit !== now.unit);
+  const p = Ausstattung.plan(eq, pkg), warn = [...Ausstattung.warnings(eq, pkg), ...(moved ? ['Unterkunft oder Zimmer wurden seit dem Auftrag geändert. Bitte prüfen, ob das Ergebnis noch passt.'] : [])];
+  const L = { n: 'Name', g: 'Bereich', q: 'Anzahl', d: 'Einzelheiten', use: 'Nutzung', no: 'Vorhanden' };
+  const show = (f, v) => f === 'g' ? Ausstattung.groupOf(v)[1] : f === 'use' ? (v === 'eigen' ? 'eigen' : v === 'gemein' ? 'gemeinschaftlich' : 'unklar') : f === 'no' ? (v ? 'nein' : 'ja') : v || 'ohne';
+  const box = (key, inner) => `<label class="diffrow"><input type="checkbox" checked data-key="${esc(key)}"><span>${inner}</span></label>`;
+  const sub = i => [Ausstattung.groupOf(i.g)[1], i.use === 'gemein' && 'gemeinschaftlich', i.no && 'nicht vorhanden', i.d].filter(Boolean).map(esc).join(' · ');
+  const part = (t, rows) => rows.length ? `<h3>${t} (${rows.length})</h3>${rows.join('')}` : '';
+  const any = p.add.length + p.change.length;
+  eqSheet('Ergebnis prüfen', `<div class="notebody eqform">
+    ${pkg.sources.map(s => `<p>Quelle: ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>` : esc(s.title)}${s.official ? ' (offizielle Seite)' : ''}, ${fmtDE(s.at)}</p>`).join('')}${pkg.note ? `<p>Hinweis: ${esc(pkg.note)}</p>` : ''}
+    ${warn.map(w => `<p class="eqwarn">${esc(w)}</p>`).join('')}
+    ${any ? '' : '<p><b>Keine Änderungen.</b> Die gespeicherten Angaben sind aktuell.</p>'}
+    ${part('Neu', p.add.map(i => box(i.key, `<b>${eqLine(i)}</b><br><small>${sub(i)}</small>`)))}
+    ${part('Geändert', p.change.map(c => box(c.inc.key, `<b>${esc(c.cur.n)}</b><br><small>${c.diff.map(f => `${L[f]}: <s>${esc(show(f, c.cur[f]))}</s> → ${esc(show(f, c.inc[f]))}`).join('<br>')}</small>`)))}
+    ${part('Bleibt wie von euch eingetragen', p.kept.map(c => `<div class="eqkeep"><b>${eqLine(c.cur)}</b>${c.inc.d && c.inc.d !== c.cur.d ? `<small>Quelle sagt: ${esc(c.inc.d)}</small>` : ''}</div>`))}
+    ${part('Von euch gelöscht, bleibt weg', p.hidden.map(i => `<div class="eqkeep">${eqLine(i)}</div>`))}
+    ${part('Nicht mehr genannt, bleibt mit Hinweis stehen', p.gone.map(i => `<div class="eqkeep">${eqLine(i)}</div>`))}
+    ${part('Nicht zugeordnet, wird nicht übernommen', unknown.slice(0, 12).map(u => `<div class="eqkeep">${esc(u.slice(0, 140))}</div>`))}
+    ${p.same ? `<p>${p.same} Merkmal${p.same === 1 ? ' ist' : 'e sind'} unverändert.</p>` : ''}</div>
+    <div class="diffbtns">${pkg.order ? '<button class="secondary" data-x="drop">Verwerfen</button>' : '<button class="secondary" data-x="close">Abbrechen</button>'}<button class="primary" data-x="take">${any ? 'Übernehmen' : 'Stand bestätigen'}</button></div>`, (b, ov) => {
+    if (b.dataset.x === 'drop') { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Wirklich?'; return; } ov.remove(); eqCommit(id, sid, { do: 'close', id: pkg.order, end: 'verworfen', res: pkg.id }); toast('Verworfen – es wurde nichts übernommen'); return; }
+    const skip = [...ov.querySelectorAll('input[data-key]:not(:checked)')].map(i => i.dataset.key), again = Ausstattung.reject(stOf(id, sid).equip, pkg);
+    ov.remove(); if (again) { toast(again); return; }
+    eqOpenMap[id + ':' + sid] = 1; lsSet('eqopen', eqOpenMap); eqCommit(id, sid, { do: 'import', pkg, skip, on: today() }); toast('Ausstattung übernommen');
+  });
+}
+function eqImportSheet(id, sid) {
+  const T = stOf(id, sid), eq = T.equip || {};
+  const ov = eqSheet('Beschreibung importieren', `<div class="notebody eqform"><p>Text der Ausstattung von der Webseite oder aus der Buchungsmail einfügen. Auch ein Ergebnis von ChatGPT (JSON) passt hier hinein.</p>
+      <label class="tfield"><span>Text</span><textarea class="tarea eqpaste" rows="8" data-e="txt" placeholder="z. B. Küche: Herd, Backofen, Spülmaschine"></textarea></label>
+      <label class="tlink filebtn"><input type="file" accept=".json,.txt,application/json,text/plain">${I.file} Datei wählen</label>
+      <label class="tfield"><span>Woher stammt der Text? (Internetadresse, freiwillig)</span><input type="url" data-e="url" value="${esc(Ausstattung.normUrl(eq.url || T.accom || ''))}" autocomplete="off"></label></div>
+    <div class="diffbtns"><button class="secondary" data-x="close">Abbrechen</button><button class="primary" data-x="go">Weiter zur Prüfung</button></div>`, (b, o) => {
+    const txt = eqVal(o, 'txt'), url = Ausstattung.normUrl(eqVal(o, 'url')); if (!txt) { toast('Bitte zuerst Text einfügen'); return; }
+    if (url && !Ausstattung.isUrl(url)) { toast('Die Internetadresse stimmt nicht'); return; }
+    let r; try { r = /^\s*(\{|```)/.test(txt) ? { pkg: Ausstattung.parse(txt), unknown: [] } : Ausstattung.fromText(txt, { id: 't-' + uid(), at: today(), url }); } catch (e) { toast(e.message); return; }
+    if (!r.pkg.items.length) { toast(r.pkg.status === 'nicht_moeglich' ? 'Dieses Ergebnis enthält keine Ausstattung' : 'Darin habe ich keine Ausstattung erkannt'); return; }
+    const no = Ausstattung.reject(eq, r.pkg); if (no) { toast(no); return; }
+    o.remove(); eqReview(id, sid, r.pkg, r.unknown);
+  });
+  ov.querySelector('input[type=file]').addEventListener('change', e => { e.stopPropagation(); const f = e.target.files[0]; pickDone(); if (!f) return; if (f.size > 1e6) { toast('Die Datei ist zu groß'); return; } f.text().then(t => { ov.querySelector('[data-e="txt"]').value = t; }).catch(() => toast('Datei nicht lesbar')); });
+}
+/* Aufträge ablegen und Ergebnisse abholen. Schreibt nur neue Auftragsdateien, liest nur ergebnis-*.json, löscht nichts (nur „zurückziehen“ entfernt den eigenen Auftrag). */
+async function eqPoll(force) {
+  if (eqBusy || !connected() || document.querySelector('input:focus,textarea:focus,select:focus')) return;
+  const orders = eqOrders(); if (!orders.length) return;
+  if (!force && Date.now() - eqLast < EQ_POLL) return;
+  eqBusy = true; eqLast = Date.now(); let changed = false;
+  try {
+    for (const o of orders.filter(x => !x.eq.order.sent)) {
+      const r = await fetch('https://content.dropboxapi.com/2/files/upload', { method: 'POST', headers: { Authorization: 'Bearer ' + await accessToken(), 'Content-Type': 'application/octet-stream',
+        'Dropbox-API-Arg': dbxArg({ path: `${Ausstattung.DIR}/auftrag-${o.eq.order.id}.json`, mode: 'add', autorename: false, mute: true }) }, body: new Blob([JSON.stringify(Ausstattung.orderFile(o.eq), null, 1)], { type: 'application/octet-stream' }) });
+      if (!r.ok && !(r.status === 409 && (await r.text()).includes('conflict'))) throw new Error('Auftrag konnte nicht abgelegt werden (' + r.status + ')'); // Konflikt = liegt schon da
+      eqCommit(o.l, o.s, { do: 'sent', id: o.eq.order.id });
+    }
+    eqError = '';
+    let j = await dbxApi('files/list_folder', { path: Ausstattung.DIR }), files = j.entries;
+    while (j.has_more) { j = await dbxApi('files/list_folder/continue', { cursor: j.cursor }); files = files.concat(j.entries); }
+    for (const o of orders) {
+      const oid = o.eq.order.id, mine = files.filter(f => f['.tag'] === 'file' && f.name.startsWith(`ergebnis-${oid}`) && /^(-\d+)?( ?\(\d+\))?\.json$/i.test(f.name.slice(9 + oid.length))).sort((a, b) => (a.server_modified < b.server_modified ? 1 : -1));
+      const f = mine[0]; if (!f) continue; // die neueste Datei zählt
+      const tag = f.path_lower + '|' + f.rev; if (eqSeen.get(oid) === tag) continue;
+      let res; if (f.size > 1e6) res = { error: 'Die Datei ist zu groß' };
+      else { const txt = await (await dbxGetFile(f.path_lower)).text(); // Netzfehler: beim nächsten Mal erneut versuchen
+        try { const pkg = Ausstattung.parse(txt); if (pkg.order !== oid) throw new Error('Die Auftrags-ID passt nicht'); const no = Ausstattung.reject(o.eq, pkg); if (no) throw new Error(no); res = { pkg }; } catch (e) { res = { error: e.message }; } }
+      eqSeen.set(oid, tag); eqFound.set(oid, res); changed = true;
+    }
+  } catch (e) { if (orders.some(x => !x.eq.order.sent)) { eqError = navigator.onLine === false ? 'Offline. Wird nachgeholt, sobald wieder Internet da ist.' : e.message; changed = true; } if (force === true) toast(navigator.onLine === false ? 'Offline' : 'Dropbox gerade nicht erreichbar'); }
+  finally { eqBusy = false; }
+  if (changed && !document.querySelector('input:focus,textarea:focus,select:focus')) render();
+  if (force === true && !changed) toast('Noch kein neues Ergebnis da');
 }
 const openCards = new Set(); // aufgeklappte leere Abschnitte
 let linkEdit = null; // 'sid:k' oder 'sid:neu'
@@ -1283,7 +1478,7 @@ function vStation(id, sid) {
     return ''; };
   const parts = [];
   const fillBtn = `<button class="fillbtn" data-act="notesFill" data-st="${sid}">${I.note || ''} Aus Notizen übernehmen</button><p class="hint" style="margin:-4px 0 12px">${(L.trip || {}).notes ? `Füllt leere Felder aus den Notizen${multi ? ' der Reise' : ''}. Abweichungen werden nachgefragt.` : `Erst Text (z. B. aus der Buchungsmail) in die Notizen${multi ? ' der Reise' : ''} einfügen.`}</p>`;
-  if (ed) parts.push(`<div class="fillwrap">${fillBtn}<button class="fillbtn" data-act="reuseOpen" data-st="${sid}">${I.copy || ''} Aus früherer Reise übernehmen</button><p class="hint" style="margin:-4px 0 12px">Übernimmt Feste wie Adresse, Kontakte, Links und Fotos einer früheren ${ev ? 'Veranstaltung' : 'Unterkunft'}.</p></div>`);
+  if (ed) parts.push(`<div class="fillwrap">${fillBtn}<button class="fillbtn" data-act="reuseOpen" data-st="${sid}">${I.copy || ''} Aus früherer Reise übernehmen</button><p class="hint" style="margin:-4px 0 12px">Übernimmt Feste wie Adresse, Kontakte, Links, Ausstattung und Fotos einer früheren ${ev ? 'Veranstaltung' : 'Unterkunft'}.</p></div>`);
   // altes Titelbild (vor den Fotos) einmalig in die Fotos übernehmen; das Titelbild wird jetzt per Stern bei den Fotos gewählt
   if (T.photo && !(T.photos || []).some(f => f.path === T.photo)) setTimeout(() => { const x = stationsOf(id).find(y => y.id === sid); if (x && x.photo && !(x.photos || []).some(f => f.path === x.photo)) commit({ t: 'setStation', l: id, s: sid, patch: { photos: [{ path: x.photo }, ...(x.photos || [])] } }); }, 0);
   if (ed && multi) parts.push(tcard('mappin', 'Station', inp('name', 'Name der Station', 'text', 'z. B. Hamburg') + `<button class="kindbtn ${main && main.id === sid ? 'task' : ''}" data-act="mainStation" data-st="${sid}">★ Hauptstation${main && main.id === sid ? '' : ' machen'}</button>`));
@@ -1309,6 +1504,7 @@ function vStation(id, sid) {
        ${T.contact ? `<div class="tline">Kontaktperson <b>${esc(T.contact)}</b></div>` : ''}
        ${T.phone ? `<a class="tlink" href="tel:${esc(T.phone.replace(/[^\d+]/g, ''))}">${I.phone || ''}${esc(T.phone)} anrufen</a>` : ''}
        ${T.email ? `<a class="tlink" href="mailto:${esc(T.email)}">${I.mail || ''}${esc(T.email)}</a>` : ''}`));
+  if (!ev) parts.push(fold(!((T.equip || {}).items || []).length && !(T.equip || {}).order, 'equip', 'sofa', 'Ausstattung', eqCard(id, sid, T, ed)));
   // Termine: Plätze, Bestellnummer und Preis stehen bei den Tickets
   const tkInfo = ed ? `<label class="tfield"><span>Plätze</span><textarea rows="2" class="tarea" data-st="${sid}" data-trip="seats" placeholder="z. B. Block A, Reihe 12, Platz 7\nBlock A, Reihe 12, Platz 8">${esc(T.seats || '')}</textarea></label>` + inp('booking', 'Bestellnummer') + inp('price', 'Preis', 'text', 'EUR 89,-')
       + `<label class="tcheck"><input type="checkbox" data-st="${sid}" data-trip="paper" ${T.paper ? 'checked' : ''}><span>Ticket nur auf Papier</span></label>`
@@ -2117,6 +2313,19 @@ document.addEventListener('click', e => {
     case 'cardOpen': { openCards.add(el.dataset.k); render(); const k = el.dataset.k.split(':').pop();
       if (k === 'notes') setTimeout(() => { const t = document.querySelector('textarea.tnotesview'); if (t) t.focus(); }, 50); break; }
     case 'linkCancel': linkEdit = null; render(); break;
+    case 'eqToggle': { const k = id + ':' + el.dataset.st; if (eqOpenMap[k]) delete eqOpenMap[k]; else eqOpenMap[k] = 1; lsSet('eqopen', eqOpenMap); render(); break; }
+    case 'eqEdit': { const k = id + ':' + el.dataset.st; if (eqEdit === k) { eqEdit = null; eqOpenMap[k] = 1; lsSet('eqopen', eqOpenMap); } else eqEdit = k; render(); break; }
+    case 'eqOrder': eqOrderSheet(id, el.dataset.st); break;
+    case 'eqImport': eqImportSheet(id, el.dataset.st); break;
+    case 'eqItem': eqItemSheet(id, el.dataset.st, el.dataset.i); break;
+    case 'eqUnhide': eqCommit(id, el.dataset.st, { do: 'unhide' }); toast('Beim nächsten Aktualisieren werden sie wieder angeboten'); break;
+    case 'eqReview': { const o = (stOf(id, el.dataset.st).equip || {}).order || {}, f = eqFound.get(o.id); if (f && f.pkg) eqReview(id, el.dataset.st, f.pkg); break; }
+    case 'eqAck': { const o = (stOf(id, el.dataset.st).equip || {}).order || {}, f = eqFound.get(o.id); if (f && f.pkg) eqCommit(id, el.dataset.st, { do: 'close', id: o.id, end: 'nicht_moeglich', note: f.pkg.note, res: f.pkg.id }); break; }
+    case 'eqCheck': eqPoll(true); break;
+    case 'eqCancel': { if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = 'Wirklich zurückziehen?'; break; }
+      const o = (stOf(id, el.dataset.st).equip || {}).order; if (!o) break; eqCommit(id, el.dataset.st, { do: 'cancel', id: o.id }); toast('Auftrag zurückgezogen');
+      if (o.sent) dbxApi('files/delete_v2', { path: `${Ausstattung.DIR}/auftrag-${o.id}.json` }).catch(() => {}); break; }
+    case 'eqNudge': { const eq = stOf(id, el.dataset.st).equip; try { navigator.clipboard.writeText(Ausstattung.prompt(eq)).then(() => toast('Auftrag kopiert – in ChatGPT einfügen und senden')).catch(() => toast('Kopieren nicht möglich')); } catch (err) {} break; }
     case 'linkSave': case 'linkDel': {
       const T = stationsOf(id).find(y => y.id === el.dataset.st) || {}, links = [...(T.links || [])], k = el.dataset.k;
       if (act === 'linkDel') { if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = 'Wirklich löschen?'; break; } links.splice(+k, 1); }
@@ -2346,7 +2555,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 122;
+const APP_VERSION = 123;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -2369,7 +2578,7 @@ async function boot() {
   sync(); checkUpdate();
 }
 let pendingEdit = null;
-window.addEventListener('hashchange', () => { tripEdit = pendingEdit; pendingEdit = null; cEdit = null; legEdit = null; moveSel = null; render(); });
+window.addEventListener('hashchange', () => { tripEdit = pendingEdit; pendingEdit = null; eqEdit = null; document.querySelectorAll('.eqsheet').forEach(x => x.remove()); cEdit = null; legEdit = null; moveSel = null; render(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { sync(); checkUpdate(); } });
 window.addEventListener('online', () => sync());
 setInterval(() => {
