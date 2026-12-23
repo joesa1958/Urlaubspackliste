@@ -1496,10 +1496,10 @@ function vStation(id, sid) {
     : `${T.host ? `<div class="thost">${esc(T.host)}</div>` : ''}<button class="tlink tadd" data-act="tripEdit" data-st="${sid}">${I.plus || '+'} Adresse eintragen</button>`)));
   if (!ev) parts.push(fold(!travelOf(id, sid) && !stLegs(id, sid).length && !(T.travelDocs || []).length, 'legs', 'train', 'Anreise &amp; Rückreise', legsCard(id, sid, `<div class="legdocs">${fileRows('travelDocs', 'Ticket hinzufügen (z. B. Fähre, Parken)')}</div>`)));
   if (!ev && (ed || T.url || T.accom || T.guest || T.breakfast || T.booking || T.room || T.price || T.phone || T.email || T.contact)) parts.push(tcard('ticket', 'Buchung', ed
-    ? inp('room', 'Zimmer / Kategorie', 'text', 'z. B. Doppelzimmer mit Balkon') + `<label class="tcheck"><input type="checkbox" data-st="${sid}" data-trip="breakfast" ${T.breakfast ? 'checked' : ''}><span>mit Frühstück</span></label>` + inp('contact', 'Kontaktperson', 'text', 'Name') + inp('accom', 'Unterkunft (Webseite)', 'url', 'https://…') + inp('url', 'Buchungsseite (Webseite)', 'url', 'https://…') + inp('guest', 'Gäste-App (Link)', 'url', 'https://…') + inp('booking', 'Buchungsnummer') + inp('price', 'Gesamtpreis', 'text', 'EUR 1.234,-') + inp('phone', 'Telefon', 'tel') + inp('email', 'E-Mail', 'email')
+    ? inp('room', 'Zimmer / Kategorie', 'text', 'z. B. Doppelzimmer mit Balkon') + `<label class="tcheck"><input type="checkbox" data-st="${sid}" data-trip="breakfast" ${T.breakfast ? 'checked' : ''}><span>mit Frühstück</span></label>` + inp('contact', 'Kontaktperson', 'text', 'Name') + inp('accom', 'Unterkunft (Webseite)', 'url', 'https://…') + inp('url', 'Buchungsseite (Webseite)', 'url', 'https://…') + inp('guest', 'Gäste-App / Online Check-in (Link)', 'url', 'https://…') + inp('booking', 'Buchungsnummer') + inp('price', 'Gesamtpreis', 'text', 'EUR 1.234,-') + inp('phone', 'Telefon', 'tel') + inp('email', 'E-Mail', 'email')
     : `${T.accom ? `<a class="tlink" href="${link(T.accom)}" target="_blank" rel="noopener">${I.link || ''}Unterkunft ansehen</a>` : ''}
        ${T.url ? `<a class="tlink" href="${link(T.url)}" target="_blank" rel="noopener">${I.link || ''}Buchungsseite öffnen</a>` : ''}
-       ${T.guest ? `<a class="tlink" href="${link(T.guest)}" target="_blank" rel="noopener">${I.link || ''}Gäste-App öffnen</a>` : ''}
+       ${T.guest ? `<a class="tlink" href="${link(T.guest)}" target="_blank" rel="noopener">${I.link || ''}Gäste-App / Online Check-in</a>` : ''}
        ${T.room ? `<div class="tline">Zimmer <b>${esc(T.room)}</b></div>` : ''}
        ${T.breakfast ? `<div class="tline">Frühstück <b>inklusive</b></div>` : ''}
        ${T.booking ? `<div class="tline">Buchungsnummer <b>${esc(T.booking)}</b></div>` : ''}
@@ -2619,7 +2619,7 @@ document.addEventListener('pointercancel', endDrag);
 
 /* ---------- Start ---------- */
 /* Neue Version der Seite erkennen und laden (iPhone hält sonst die alte im Speicher) */
-const APP_VERSION = 124;
+const APP_VERSION = 125;
 async function checkUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
